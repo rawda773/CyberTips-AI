@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FiUser, FiLock, FiBell, FiShield, FiCheckCircle } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import userService from '../../services/user';
@@ -13,7 +13,16 @@ const Settings = () => {
   // Profile state
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(user?.avatar || '');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [updatingProfile, setUpdatingProfile] = useState(false);
+
+  useEffect(() => {
+    setName(user?.name || '');
+    setEmail(user?.email || '');
+    setAvatarPreview(user?.avatar || '');
+  }, [user]);
 
   // Password state
   const [oldPassword, setOldPassword] = useState('');
@@ -52,6 +61,53 @@ const Settings = () => {
       addNotification('Update Failed', err.response?.data?.message || err.message, 'danger');
     } finally {
       setUpdatingProfile(false);
+    }
+  };
+
+  const handleAvatarFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) {
+      setAvatarFile(null);
+      return;
+    }
+
+    if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
+      addNotification('Invalid File', 'Please upload a JPG or PNG image.', 'warning');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      addNotification('File Too Large', 'Avatar must be under 2MB.', 'warning');
+      return;
+    }
+
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  };
+
+  const handleUploadAvatar = async () => {
+    if (!avatarFile) {
+      addNotification('Upload Required', 'Please choose an image to upload.', 'warning');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('avatar', avatarFile);
+
+    setUploadingAvatar(true);
+    try {
+      const res = await userService.uploadAvatar(formData);
+      if (res.success) {
+        updateProfile({ avatar: res.avatar });
+        setAvatarPreview(res.avatar);
+        addNotification('Avatar Updated', res.message, 'success');
+      } else {
+        addNotification('Upload Failed', res.message, 'danger');
+      }
+    } catch (err) {
+      addNotification('Upload Error', err.response?.data?.message || err.message || 'Failed to upload avatar.', 'danger');
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
@@ -148,6 +204,40 @@ const Settings = () => {
               <p className="text-xs text-cyber-muted mt-1">Configure your identity alias and contact notifications address.</p>
             </div>
             
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-cyber-muted uppercase tracking-wider">Profile Picture</label>
+              <div className="flex items-center gap-4">
+                <div className="w-20 h-20 rounded-full bg-white/5 border border-white/10 overflow-hidden shadow-lg flex items-center justify-center text-cyber-muted">
+                  {avatarPreview ? (
+                    <img
+                      src={avatarPreview}
+                      alt="Avatar preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-[10px] uppercase tracking-[0.12em]">No avatar</span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    onChange={handleAvatarFileChange}
+                    className="text-xs text-cyber-text"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleUploadAvatar}
+                    disabled={uploadingAvatar}
+                    className="mt-3 px-4 py-2 rounded-xl bg-cyber-blue hover:bg-cyber-blue/80 text-white text-xs font-semibold uppercase transition-all disabled:opacity-50"
+                  >
+                    {uploadingAvatar ? 'Uploading...' : 'Upload Avatar'}
+                  </button>
+                </div>
+              </div>
+              <p className="text-[11px] text-cyber-muted mt-2">JPG/PNG only. Max 2MB.</p>
+            </div>
+
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-semibold text-cyber-muted uppercase tracking-wider">Full Identity Name</label>
               <input

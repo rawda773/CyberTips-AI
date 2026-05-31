@@ -188,8 +188,16 @@ const TopNavbar = ({ searchPlaceholder = "Search systems, logs, and threats..." 
             onClick={() => setShowProfileMenu(!showProfileMenu)}
             className="flex items-center gap-3 p-1.5 bg-cyber-bg/60 border border-white/10 hover:border-white/20 rounded-xl transition-all cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyber-purple to-cyber-blue flex items-center justify-center text-white font-bold text-sm shadow shadow-cyber-purple/10">
-              {user?.name ? user.name[0] : 'U'}
+            <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-cyber-bg flex items-center justify-center shadow shadow-cyber-purple/10">
+              {user?.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt="User avatar"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="text-white font-bold text-sm">{user?.name ? user.name[0] : 'U'}</span>
+              )}
             </div>
             <span className="text-sm font-semibold text-cyber-muted hover:text-cyber-text hidden md:inline pr-2">
               {user?.name || 'Jane Smith'}

@@ -65,8 +65,12 @@ const UserSchema = new mongoose.Schema({
   }
 });
 
-// Encrypt password using bcrypt before save
+// Normalize the email and encrypt password before save
 UserSchema.pre('save', async function (next) {
+  if (this.email) {
+    this.email = this.email.toString().trim().toLowerCase();
+  }
+
   if (!this.isModified('password')) {
     return next();
   }

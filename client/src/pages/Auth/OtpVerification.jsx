@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 
 const OtpVerification = () => {
-  const { verifyOtp, resendOtp, tempEmail, token, is2faRequired } = useAuth();
+  const { verifyOtp, resendOtp, tempEmail, token, is2faRequired, user, isAuthenticated } = useAuth();
   const { addNotification } = useNotification();
   const navigate = useNavigate();
 
@@ -16,12 +16,22 @@ const OtpVerification = () => {
   const inputRefs = useRef([]);
 
   useEffect(() => {
-    // Redirect back to login if we don't have a valid pending 2FA session
-    if (!token || !is2faRequired) {
+    if (!token) {
       console.warn('[SECURITY] Attempted OTP access without valid login state');
       navigate('/login', { replace: true });
+      return;
     }
-  }, [token, is2faRequired, navigate]);
+
+    if (!is2faRequired) {
+      if (isAuthenticated && user?.role === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else if (isAuthenticated) {
+        navigate('/dashboard', { replace: true });
+      } else {
+        navigate('/login', { replace: true });
+      }
+    }
+  }, [token, is2faRequired, isAuthenticated, user, navigate]);
 
   // Countdown timer
   useEffect(() => {
@@ -83,6 +93,7 @@ const OtpVerification = () => {
     }
 
     setLoading(true);
+    console.log('OTP ENTERED:', otpCode);
     try {
       const res = await verifyOtp(otpCode);
       if (res.success) {
@@ -93,7 +104,7 @@ const OtpVerification = () => {
         }
         const role = res.user?.role || 'user';
         if (role === 'admin') {
-          navigate('/admin');
+          navigate('/admin/dashboard');
         } else {
           navigate('/dashboard');
         }

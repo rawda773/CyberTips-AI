@@ -55,7 +55,7 @@ const ProtectedRoute = ({ children, requiredRole = null }) => {
   // Check role-based access if specified
   if (requiredRole && user.role !== requiredRole) {
     console.warn(`[SECURITY] Unauthorized access attempt: User role '${user.role}' does not match required role '${requiredRole}'`);
-    return <Navigate to="/login" replace />;
+    return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'} replace />;
   }
 
   // All checks passed - render the component

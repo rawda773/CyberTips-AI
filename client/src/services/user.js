@@ -40,6 +40,20 @@ const userService = {
     }
   },
 
+  async uploadAvatar(formData) {
+    try {
+      const response = await api.post('/upload-avatar', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Upload Avatar API failed:', error.response?.data || error.message || error);
+      return { success: false, message: error.response?.data?.message || 'Avatar upload failed' };
+    }
+  },
+
   async changePassword(oldPassword, newPassword) {
     try {
       const response = await api.put('/users/change-password', { oldPassword, newPassword });

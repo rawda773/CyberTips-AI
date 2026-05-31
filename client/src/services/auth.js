@@ -7,7 +7,8 @@ const authService = {
   },
 
   async login(email, password) {
-    const response = await api.post('/auth/login', { email, password });
+    const normalizedEmail = email?.toString().trim().toLowerCase();
+    const response = await api.post('/auth/login', { email: normalizedEmail, password });
     return response.data;
   },
 
@@ -27,12 +28,14 @@ const authService = {
   },
 
   async forgotPassword(email) {
-    const response = await api.post('/auth/forgot-password', { email });
+    const normalizedEmail = email?.toString().trim().toLowerCase();
+    const response = await api.post('/auth/forgot-password', { email: normalizedEmail });
     return response.data;
   },
 
   async resetPassword(email, otpCode, newPassword) {
-    const response = await api.post('/auth/reset-password', { email, otpCode, newPassword });
+    const normalizedEmail = email?.toString().trim().toLowerCase();
+    const response = await api.post('/auth/reset-password', { email: normalizedEmail, otpCode, newPassword });
     return response.data;
   }
 };

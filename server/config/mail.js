@@ -2,6 +2,15 @@ const nodemailer = require('nodemailer');
 
 const sendEmail = async ({ to, subject, text, html }) => {
   const isSmtpConfigured = process.env.EMAIL_USER && process.env.EMAIL_PASSWORD && !process.env.EMAIL_USER.includes('test@');
+
+  if (process.env.NODE_ENV === 'development') {
+    console.log('SMTP DEBUG CONFIG:', {
+      host: 'smtp.gmail.com',
+      port: 587,
+      user: process.env.EMAIL_USER || '<not set>',
+      smtpConfigured: !!isSmtpConfigured
+    });
+  }
   
   if (!isSmtpConfigured) {
     console.log('\n=========================================');
@@ -34,6 +43,7 @@ const sendEmail = async ({ to, subject, text, html }) => {
     console.log(`Email sent successfully: ${info.messageId}`);
     return info;
   } catch (error) {
+    console.error('EMAIL ERROR:', error);
     console.error('Email delivery failed, logging contents as fallback:');
     console.log('\n=========================================');
     console.log(`[SMTP FALLBACK] To: ${to}`);

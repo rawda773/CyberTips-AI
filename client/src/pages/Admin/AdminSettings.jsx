@@ -12,6 +12,9 @@ const AdminSettings = () => {
   const [activeTab, setActiveTab] = useState('platform');
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(user?.avatar || '');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [updatingProfile, setUpdatingProfile] = useState(false);
 
   useEffect(() => {
@@ -27,6 +30,59 @@ const AdminSettings = () => {
     }
     setActiveTab('platform');
   }, [location.search]);
+
+  useEffect(() => {
+    setName(user?.name || '');
+    setEmail(user?.email || '');
+    setAvatarPreview(user?.avatar || '');
+  }, [user]);
+
+  const handleAvatarFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) {
+      setAvatarFile(null);
+      return;
+    }
+
+    if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
+      addNotification('Invalid File', 'Please upload a JPG or PNG image.', 'warning');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      addNotification('File Too Large', 'Avatar must be under 2MB.', 'warning');
+      return;
+    }
+
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  };
+
+  const handleUploadAvatar = async () => {
+    if (!avatarFile) {
+      addNotification('Upload Required', 'Please choose an image to upload.', 'warning');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('avatar', avatarFile);
+
+    setUploadingAvatar(true);
+    try {
+      const res = await userService.uploadAvatar(formData);
+      if (res.success) {
+        updateProfile({ avatar: res.avatar });
+        setAvatarPreview(res.avatar);
+        addNotification('Avatar Updated', res.message, 'success');
+      } else {
+        addNotification('Upload Failed', res.message, 'danger');
+      }
+    } catch (err) {
+      addNotification('Upload Error', err.response?.data?.message || err.message || 'Failed to upload avatar.', 'danger');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   // Platform State
   const [platform, setPlatform] = useState({
@@ -155,6 +211,36 @@ const AdminSettings = () => {
             <div>
               <h3 className="text-base font-bold text-white m-0">Admin Profile</h3>
               <p className="text-cyber-muted mt-1">Update the admin identity and contact email for your CyberTips account.</p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-cyber-muted font-semibold uppercase tracking-wider">Profile Picture</label>
+              <div className="flex items-center gap-4">
+                <div className="w-20 h-20 rounded-full bg-white/5 border border-white/10 overflow-hidden shadow-lg flex items-center justify-center text-cyber-muted">
+                  {avatarPreview ? (
+                    <img src={avatarPreview} alt="Avatar preview" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-[10px] uppercase tracking-[0.12em]">No avatar</span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    onChange={handleAvatarFileChange}
+                    className="text-xs text-cyber-text"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleUploadAvatar}
+                    disabled={uploadingAvatar}
+                    className="mt-3 px-4 py-2 rounded-xl bg-cyber-blue hover:bg-cyber-blue/80 text-white text-xs font-semibold uppercase transition-all disabled:opacity-50"
+                  >
+                    {uploadingAvatar ? 'Uploading...' : 'Upload Avatar'}
+                  </button>
+                </div>
+              </div>
+              <p className="text-[11px] text-cyber-muted mt-2">JPG/PNG only. Max 2MB.</p>
             </div>
 
             <div className="flex flex-col gap-1.5">

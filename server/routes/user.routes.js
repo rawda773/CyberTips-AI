@@ -26,6 +26,7 @@ router.get('/profile', async (req, res) => {
         status: user.status,
         createdAt: user.createdAt,
         lastLogin: user.lastLogin,
+        avatar: user.avatar || null
       }
     });
   } catch (error) {

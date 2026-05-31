@@ -13,7 +13,9 @@ const protect = async (req, res, next) => {
   }
 
   try {
+    console.log('Authorization header present:', Boolean(token));
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'cybertips_jwt_secret_key_88442211');
+    console.log('Decoded JWT:', decoded);
     const user = await User.findById(decoded.id);
 
     if (!user) {
@@ -24,6 +26,8 @@ const protect = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Account is suspended. Please contact administrator.' });
     }
 
+    console.log('Authenticated User:', user.email);
+    console.log('User ID:', user._id);
     req.user = user;
     req.is2faVerified = decoded.is2faVerified;
     next();

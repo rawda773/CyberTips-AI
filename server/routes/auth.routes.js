@@ -9,9 +9,15 @@ const { authLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
 
+const normalizeEmail = (email) => {
+  return (email || '').toString().trim().toLowerCase();
+};
+
 const generateOTP = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
+
+const isDevelopment = process.env.NODE_ENV === 'development';
 
 const signTempToken = (userId) => {
   return jwt.sign(
@@ -33,13 +39,14 @@ const signSessionToken = (userId, role) => {
 // @desc    Register a new user, initiates 2FA
 router.post('/register', authLimiter, registerValidation, async (req, res) => {
   const { name, email, password } = req.body;
+  const normalizedEmail = normalizeEmail(email);
 
   try {
-    let user = await User.findOne({ email });
+    let user = await User.findOne({ email: normalizedEmail });
     if (user) {
       await SecurityLog.create({
         eventType: 'registration_failed',
-        email,
+        email: normalizedEmail,
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
         details: 'Email already registered',
@@ -58,7 +65,7 @@ router.post('/register', authLimiter, registerValidation, async (req, res) => {
 
     user = new User({
       name,
-      email,
+      email: normalizedEmail,
       password,
       username
     });
@@ -104,22 +111,24 @@ router.post('/register', authLimiter, registerValidation, async (req, res) => {
 // @route   POST /api/auth/login
 // @desc    Log in user, initiates 2FA OTP
 router.post('/login', authLimiter, loginValidation, async (req, res) => {
+  console.log('[AUTH DEBUG] POST /api/auth/login request body:', req.body);
   const { email, password } = req.body;
+  const normalizedEmail = normalizeEmail(email);
 
   try {
     
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
     
     if (!user) {
       await SecurityLog.create({
         eventType: 'login_failed',
-        email,
+        email: normalizedEmail,
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
         details: 'User not found',
         status: 'failed'
       });
-      console.log('[AUTH DEBUG] Login failed - user not found for email:', email);
+      console.log('[AUTH DEBUG] Login failed - user not found for email:', normalizedEmail);
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 
@@ -153,6 +162,14 @@ router.post('/login', authLimiter, loginValidation, async (req, res) => {
     }
 
     const otp = generateOTP();
+
+    console.log('====================');
+    console.log('OTP GENERATED');
+    console.log('Email:', user.email);
+    console.log('Role:', user.role);
+    console.log('OTP:', otp);
+    console.log('====================');
+
     // Use targeted update to avoid triggering full-document validation/hooks
     await User.updateOne({ _id: user._id }, {
       $set: {
@@ -162,12 +179,23 @@ router.post('/login', authLimiter, loginValidation, async (req, res) => {
       }
     });
 
-    await sendEmail({
+    const updatedUser = await User.findById(user._id).select('+otpCode otpExpires');
+    if (updatedUser) {
+      console.log('Stored OTP:', updatedUser.otpCode);
+      console.log('OTP Expiry:', updatedUser.otpExpires);
+    }
+
+    console.log('Sending OTP email to:', user.email);
+    const emailResult = await sendEmail({
       to: user.email,
       subject: 'CyberTips AI - One-Time Verification Code',
       text: `Your login verification code is: ${otp}. It will expire in 5 minutes.`,
       html: `<h3>Login Authentication</h3><p>A login request was made for your CyberTips AI account.</p><p>Your verification code is: <strong>${otp}</strong></p><p>This code will expire in 5 minutes.</p>`
     });
+    console.log('OTP email sent successfully');
+    if (emailResult && emailResult.error) {
+      console.error('EMAIL ERROR:', emailResult);
+    }
 
     await SecurityLog.create({
       eventType: 'login_initiated',
@@ -199,6 +227,11 @@ router.post('/verify-otp', protect, async (req, res) => {
   const { otpCode } = req.body;
   const user = req.user;
 
+  console.log('Request body:', req.body);
+  console.log('OTP RECEIVED:', otpCode);
+  console.log('Authenticated user in verify-otp:', user?.email);
+  console.log('User ID in verify-otp:', user?._id);
+
   if (req.is2faVerified) {
     return res.status(400).json({ success: false, message: 'Already 2FA verified' });
   }
@@ -209,8 +242,17 @@ router.post('/verify-otp', protect, async (req, res) => {
 
   try {
     if (!user.otpCode || !user.otpExpires) {
+      console.log('DATABASE OTP MISSING OR EXPIRED:', user.otpCode, user.otpExpires);
       return res.status(400).json({ success: false, message: 'No active OTP verification code found' });
     }
+
+    console.log('DATABASE OTP:', user.otpCode);
+    console.log('RECEIVED OTP:', otpCode);
+
+    const submittedOtp = String(otpCode).trim();
+    const storedOtp = String(user.otpCode).trim();
+    console.log('STORED:', storedOtp);
+    console.log('SUBMITTED:', submittedOtp);
 
     // Check expiration
     if (new Date() > user.otpExpires) {
@@ -242,9 +284,10 @@ router.post('/verify-otp', protect, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Too many failed attempts. Account suspended. Contact administrator.' });
     }
 
-    if (user.otpCode !== otpCode) {
+    if (storedOtp !== submittedOtp) {
       // Increment attempts without full-document validation
       await User.updateOne({ _id: user._id }, { $inc: { otpAttempts: 1 } });
+      console.log('OTP mismatch: stored vs submitted', storedOtp, submittedOtp);
       await SecurityLog.create({
         eventType: 'otp_failed',
         userId: user._id,
@@ -282,7 +325,8 @@ router.post('/verify-otp', protect, async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
-        role: user.role
+        role: user.role,
+        avatar: user.avatar || null
       }
     });
   } catch (error) {
@@ -340,7 +384,8 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({ email });
+    const normalizedEmail = normalizeEmail(email);
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
       // Return success anyway to prevent username enumeration (security best practice)
       return res.json({ success: true, message: 'If email is registered, verification code is sent.' });
@@ -379,6 +424,7 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
 // @desc    Reset password using OTP code
 router.post('/reset-password', authLimiter, async (req, res) => {
   const { email, otpCode, newPassword } = req.body;
+  const normalizedEmail = normalizeEmail(email);
 
   if (!email || !otpCode || !newPassword) {
     return res.status(400).json({ success: false, message: 'Please provide all details' });
@@ -389,7 +435,7 @@ router.post('/reset-password', authLimiter, async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
     if (!user) {
       return res.status(400).json({ success: false, message: 'Invalid reset attempt' });
     }
@@ -422,6 +468,32 @@ router.post('/reset-password', authLimiter, async (req, res) => {
   } catch (error) {
     console.error('Reset password error:', error);
     res.status(500).json({ success: false, message: 'Server error resetting password' });
+  }
+});
+
+// @route   GET /api/auth/me
+// @desc    Get current authenticated user info
+router.get('/me', protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    res.json({
+      success: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        username: user.username,
+        avatar: user.avatar || null
+      }
+    });
+  } catch (error) {
+    console.error('Get current user error:', error);
+    res.status(500).json({ success: false, message: 'Server error fetching user' });
   }
 });
 
