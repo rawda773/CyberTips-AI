@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cyber-bg: #0B1120;
+  --color-cyber-sec: #111827;
+  --color-cyber-card: #1F2937;
+  --color-cyber-purple: #8B5CF6;
+  --color-cyber-blue: #38BDF8;
+  --color-cyber-success: #22C55E;
+  --color-cyber-warning: #FACC15;
+  --color-cyber-danger: #EF4444;
+  --color-cyber-text: #F8FAFC;
+  --color-cyber-muted: #94A3B8;
+  
+  --animate-pulse-slow: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-glow-blue: glow-blue 2s ease-in-out infinite alternate;
+  --animate-glow-purple: glow-purple 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow-blue {
+  from {
+    text-shadow: 0 0 4px rgba(56, 189, 248, 0.2), 0 0 10px rgba(56, 189, 248, 0.3);
+  }
+  to {
+    text-shadow: 0 0 8px rgba(56, 189, 248, 0.5), 0 0 20px rgba(56, 189, 248, 0.6);
+  }
+}
+
+@keyframes glow-purple {
+  from {
+    text-shadow: 0 0 4px rgba(139, 92, 246, 0.2), 0 0 10px rgba(139, 92, 246, 0.3);
+  }
+  to {
+    text-shadow: 0 0 8px rgba(139, 92, 246, 0.5), 0 0 20px rgba(139, 92, 246, 0.6);
+  }
+}
+
+/* Custom base styles */
+body {
+  background-color: #0B1120;
+  color: #F8FAFC;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B1120;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1F2937;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8B5CF6;
+}
+
+/* Glassmorphism utilities */
+.glass-panel {
+  background: rgba(31, 41, 55, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.glass-panel-glow-blue {
+  background: rgba(31, 41, 55, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.15);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 15px 0 rgba(56, 189, 248, 0.05);
+}
+
+.glass-panel-glow-purple {
+  background: rgba(31, 41, 55, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(139, 92, 246, 0.15);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 15px 0 rgba(139, 92, 246, 0.05);
+}
+
+.glow-text-blue {
+  color: #38BDF8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+}
+
+.glow-text-purple {
+  color: #8B5CF6;
+  text-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
+}
+
+.neon-border-blue {
+  border-color: rgba(56, 189, 248, 0.3);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.1);
+}
+
+.neon-border-purple {
+  border-color: rgba(139, 92, 246, 0.3);
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.1);
+}
+
+/* Hide default scrollbars for chat history */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
