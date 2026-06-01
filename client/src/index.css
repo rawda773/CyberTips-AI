@@ -131,14 +131,6 @@ body {
   scrollbar-width: none;  /* Firefox */
 }
 
-/* Static page background for non-landing pages */
-.page-solid-bg{
-  background: linear-gradient(180deg,#050B18 0%,#081426 100%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-  position: relative;
-}
-
 .chatbot-dark-bg {
   background-image: radial-gradient(circle at left center, rgba(56, 189, 248, 0.12), transparent 35%),
     radial-gradient(circle at right center, rgba(124, 58, 237, 0.12), transparent 35%),
@@ -203,8 +195,6 @@ body {
   }
 }
 
-/* Landing-only animated cyber background and effects */
-.landing-animated{position:relative;overflow:hidden}
 .landing-animated{background-image:radial-gradient(circle at top left, rgba(124,58,237,0.18), transparent 40%), radial-gradient(circle at top right, rgba(56,189,248,0.15), transparent 40%), linear-gradient(180deg, #050B18 0%, #081426 100%);background-size:cover;background-attachment:fixed}
 
 .landing-animated .landing-orb{position:absolute;border-radius:999px;filter:blur(40px);opacity:0.28;mix-blend-mode:screen}
