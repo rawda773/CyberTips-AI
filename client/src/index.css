@@ -130,3 +130,121 @@ body {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+
+/* Static page background for non-landing pages */
+.page-solid-bg{
+  background: linear-gradient(180deg,#050B18 0%,#081426 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  position: relative;
+}
+
+.chatbot-dark-bg {
+  background-image: radial-gradient(circle at left center, rgba(56, 189, 248, 0.12), transparent 35%),
+    radial-gradient(circle at right center, rgba(124, 58, 237, 0.12), transparent 35%),
+    linear-gradient(180deg, #050B18 0%, #081426 100%);
+  background-size: 55% 100%, 55% 100%, cover;
+  background-position: left center, right center, center;
+  background-repeat: no-repeat;
+  position: relative;
+  overflow: hidden;
+}
+
+.chatbot-dark-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 22% 45%, rgba(56, 189, 248, 0.08), transparent 28%),
+    radial-gradient(circle at 78% 52%, rgba(124, 58, 237, 0.08), transparent 28%);
+  filter: blur(20px);
+  opacity: 1;
+  animation: chatbot-bg-float 18s ease-in-out infinite;
+}
+
+.chatbot-dark-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.03) 20%, transparent 50%, rgba(124, 58, 237, 0.03) 80%, transparent 100%);
+  transform: translateX(-100%);
+  animation: chatbot-bg-scan 22s linear infinite;
+  opacity: 0;
+}
+
+@keyframes chatbot-bg-float {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-10px, 8px);
+  }
+}
+
+@keyframes chatbot-bg-scan {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateX(0);
+    opacity: 0.12;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+/* Landing-only animated cyber background and effects */
+.landing-animated{position:relative;overflow:hidden}
+.landing-animated{background-image:radial-gradient(circle at top left, rgba(124,58,237,0.18), transparent 40%), radial-gradient(circle at top right, rgba(56,189,248,0.15), transparent 40%), linear-gradient(180deg, #050B18 0%, #081426 100%);background-size:cover;background-attachment:fixed}
+
+.landing-animated .landing-orb{position:absolute;border-radius:999px;filter:blur(40px);opacity:0.28;mix-blend-mode:screen}
+.landing-animated .landing-orb.blue{width:380px;height:380px;background:radial-gradient(circle, rgba(56,189,248,0.22), rgba(56,189,248,0.06));left:6%;top:6%}
+.landing-animated .landing-orb.purple{width:300px;height:300px;background:radial-gradient(circle, rgba(124,58,237,0.22), rgba(124,58,237,0.06));right:6%;bottom:4%}
+.landing-animated .landing-orb.slow{animation:landSlowFloat 18s ease-in-out infinite}
+@keyframes landSlowFloat{0%{transform:translateY(0)}50%{transform:translateY(-28px)}100%{transform:translateY(0)}}
+
+.landing-animated .landing-particles{position:absolute;inset:0;pointer-events:none;z-index:1}
+.landing-animated .landing-particles .particle{position:absolute;border-radius:999px;opacity:0.9;mix-blend-mode:screen;box-shadow:0 0 8px rgba(0,0,0,0.2)}
+.landing-animated .particle.blue{background:rgba(56,189,248,0.9);box-shadow:0 0 14px rgba(56,189,248,0.12)}
+.landing-animated .particle.purple{background:rgba(124,58,237,0.9);box-shadow:0 0 14px rgba(124,58,237,0.12)}
+.landing-animated .particle.small{width:5px;height:5px}
+.landing-animated .particle.med{width:8px;height:8px}
+.landing-animated .particle.big{width:12px;height:12px}
+.landing-animated .particle.float-slow{animation:landFloatSlow 14s linear infinite}
+.landing-animated .particle.float-fast{animation:landFloatFast 9s linear infinite}
+@keyframes landFloatSlow{0%{transform:translateY(0)}100%{transform:translateY(-900px)}}
+@keyframes landFloatFast{0%{transform:translateY(0)}100%{transform:translateY(-600px)}}
+
+.landing-animated .landing-grid{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(180deg, rgba(255,255,255,0.02) 1px, transparent 1px);background-size:4rem 4rem;opacity:0.06;transform:translateZ(0);animation:landGridMove 28s linear infinite}
+@keyframes landGridMove{0%{background-position:0 0}100%{background-position:400px 400px}}
+
+.landing-animated .landing-scan{position:absolute;left:-40%;top:0;width:200%;height:2px;background:linear-gradient(90deg,transparent,rgba(99,102,241,0.12),transparent);transform:skewX(-20deg);animation:landScan 6s linear infinite;z-index:2;opacity:0.06}
+@keyframes landScan{0%{top:0}50%{top:60%}100%{top:100%}}
+
+/* Soft hover glow and lift for cards within landing only */
+.landing-animated .glass-panel, .landing-animated .feature-card, .landing-animated .testimonial-card, .landing-animated .stat{transition:transform .35s cubic-bezier(.2,.9,.2,1),box-shadow .35s ease,border-color .35s ease}
+.landing-animated .glass-panel:hover, .landing-animated .feature-card:hover, .landing-animated .testimonial-card:hover, .landing-animated .stat:hover{transform:translateY(-4px);box-shadow:0 0 20px rgba(59,130,246,0.18);border-color:rgba(56,189,248,0.08)}
+
+/* Icon effects within landing */
+.landing-animated svg{transition:filter .28s ease, transform .28s ease}
+.landing-animated .icon-pulse{animation:landIconPulse 2.6s ease-in-out infinite}
+@keyframes landIconPulse{0%{filter:drop-shadow(0 0 6px rgba(56,189,248,0.06))}50%{filter:drop-shadow(0 0 16px rgba(56,189,248,0.12))}100%{filter:drop-shadow(0 0 6px rgba(56,189,248,0.06))}}
+
+/* Reveal animations scoped to landing */
+.landing-animated .reveal{opacity:0;transform:translateY(12px);transition:opacity .65s ease, transform .65s cubic-bezier(.2,.9,.2,1)}
+.landing-animated .reveal.in-view{opacity:1;transform:translateY(0)}
+.landing-animated .reveal.stagger-1:nth-child(1){transition-delay:0.06s}.landing-animated .reveal.stagger-1:nth-child(2){transition-delay:0.12s}.landing-animated .reveal.stagger-1:nth-child(3){transition-delay:0.18s}
+
+/* shimmer overlay for subtle light sweep */
+.landing-animated .shimmer::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent, rgba(255,255,255,0.03), transparent);transform:skewX(-18deg);animation:landShimmer 6s linear infinite}
+@keyframes landShimmer{0%{transform:translateX(-110%) skewX(-18deg)}100%{transform:translateX(110%) skewX(-18deg)}}

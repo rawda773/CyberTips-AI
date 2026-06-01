@@ -36,7 +36,7 @@ const AdminLayout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-cyber-bg text-cyber-text flex">
+    <div className="min-h-screen page-solid-bg text-cyber-text flex">
       {/* Admin Collapsible Sidebar */}
       <AdminSidebar collapsed={collapsed} setCollapsed={setCollapsed} />
       

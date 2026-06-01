@@ -4,6 +4,8 @@ const Message = require('../models/Message');
 const SecurityLog = require('../models/SecurityLog');
 const { getAIResponse } = require('../config/openrouter');
 
+const SYSTEM_AI_INSTRUCTION = `You are CyberTips AI, a professional cybersecurity consultant and virtual operations center assistant. Read the user's question carefully and answer it directly. Explain the topic clearly, provide specific recommendations, and use practical examples when appropriate. Avoid generic template sections, filler phrases, or broad advice that does not directly address the question. If the question lacks necessary detail, ask a concise clarifying question.`;
+
 module.exports = (io) => {
   // Authentication Middleware for Sockets
   io.use(async (socket, next) => {
@@ -68,10 +70,9 @@ module.exports = (io) => {
         }));
 
         if (aiContext.length === 1) {
-          aiContext.unshift({
-            role: 'system',
-            content: 'You are CyberTips AI, a cybersecurity advisor. Give concrete security tips, explain risks clearly, and write in markdown format.'
-          });
+          aiContext.unshift({ role: 'system', content: SYSTEM_AI_INSTRUCTION });
+        } else {
+          aiContext[0] = { role: 'system', content: SYSTEM_AI_INSTRUCTION };
         }
 
         // Call AI

@@ -1,8 +1,14 @@
-const { OpenRouter } = require('@openrouter/sdk');
+let OpenRouter = null;
+try {
+  // Attempt to require the optional OpenRouter SDK. If not installed, fall back to the simulator.
+  OpenRouter = require('@openrouter/sdk').OpenRouter;
+} catch (err) {
+  console.warn('[AI API] @openrouter/sdk not available, using local simulator fallback.');
+}
 
 const apiKey = process.env.OPENROUTER_API_KEY;
 const defaultModel = process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free';
-const openrouter = apiKey ? new OpenRouter({ apiKey }) : null;
+const openrouter = (apiKey && OpenRouter) ? new OpenRouter({ apiKey }) : null;
 
 const getAIResponse = async (messages, model = defaultModel) => {
   if (!apiKey || !openrouter) {
@@ -34,15 +40,15 @@ const simulateAIResponse = (messages) => {
   let responseText = '';
 
   if (lastMessage.includes('password')) {
-    responseText = `**CyberTips AI Security Agent Recommendation:**\n\nFor optimal password security, adhere to these guidelines:\n1. **Length**: Minimum 16 characters.\n2. **Complexity**: Mix uppercase, lowercase, numbers, and special symbols (e.g., \`@, #, $, %\`).\n3. **Uniqueness**: Never reuse passwords across accounts. If one service is compromised, it puts all others at risk.\n4. **Password Manager**: Use a trusted local or encrypted cloud password manager (like Bitwarden or 1Password).\n5. **MFA**: Always enable Multi-Factor Authentication alongside passwords.`;
+    responseText = 'Use a minimum of 12-16 character passwords with mixed upper-case, lower-case, numeric, and special characters. Require multi-factor authentication for all remote and privileged access, and store credentials in an approved password manager instead of reusing them across services. For example, enforce MFA on VPN and admin consoles so a leaked password alone cannot grant access.';
   } else if (lastMessage.includes('phishing') || lastMessage.includes('email')) {
-    responseText = `**Phishing Detection & Prevention Guide:**\n\nPhishing remains the #1 initial access vector for ransomware campaigns. Protect yourself by:\n- **Sender Verification**: Check the actual email domain header, not just the display name.\n- **Urgency Hooks**: Be cautious of emails demanding immediate action, wire transfers, or password resets.\n- **Link inspection**: Hover over hyperlinks to inspect the destination URL before clicking.\n- **MFA Bypass Protection**: Do not approve push notifications or input OTP codes from links you did not request directly.`;
+    responseText = 'Protect against phishing by configuring SPF, DKIM, and DMARC for your email domains, filtering suspicious attachments and links at the gateway, and training people to verify unexpected requests through a second channel. If an employee receives a credential reset link from an unknown sender, they should confirm via phone or internal chat before taking action.';
   } else if (lastMessage.includes('malware') || lastMessage.includes('virus') || lastMessage.includes('ransomware')) {
-    responseText = `**Malware Defense Advisory:**\n\nTo safeguard endpoints against malware infection:\n- Keep operating systems, browsers, and utility applications updated automatically.\n- Enable built-in host protections (e.g., Windows Defender or macOS XProtect) and set up Endpoint Detection and Response (EDR) agents.\n- Avoid downloading files from untrusted sources, public torrents, or crack utility sites.\n- Perform regular automated backups of offline systems to prevent ransomware loss.`;
+    responseText = 'Defend endpoints with layered protections: deploy endpoint detection and response (EDR), keep operating systems and applications patched, and maintain offline encrypted backups. If a file share is targeted by ransomware, isolate the affected host immediately and restore from a clean backup rather than paying the attacker.';
   } else if (lastMessage.includes('hello') || lastMessage.includes('hi') || lastMessage.includes('help')) {
-    responseText = `Hello! I am **CyberTips AI**, your dedicated virtual security operations center (vSOC) assistant. I can help analyze potential threats, review configurations, suggest password policies, and clarify terms related to vulnerabilities. How can I assist with your cybersecurity operations today?`;
+    responseText = 'I am CyberTips AI, your cybersecurity advisor. Ask me a specific question about threats, controls, incident response, or secure architecture and I will give you a direct, practical answer.';
   } else {
-    responseText = `Thank you for contacting **CyberTips AI**. Regarding your inquiry: "${messages[messages.length - 1].content}"\n\nWe recommend auditing logs for indicators of compromise (IoC) and enforcing strict Zero Trust principles across the network segment. Feel free to provide more technical details (like specific error messages or network protocols) so I can help analyze further.`;
+    responseText = 'Please provide the specific security issue or environment you need help with, such as DDoS mitigation, securing remote access, detecting phishing, or hardening a web app. That lets me give you a direct and practical recommendation.';
   }
 
   return {

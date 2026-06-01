@@ -7,18 +7,93 @@ import { useNotification } from '../../context/NotificationContext';
 
 const CHAT_HISTORY_KEY = 'sim_chats';
 
-const sanitizeChatText = (text) => {
-  if (!text) return '';
+const renderInlineMarkdown = (text) => {
+  if (!text) return text;
 
-  return text
-    .replace(/```/g, '')
-    .replace(/`/g, '')
-    .replace(/(^|\n)#{1,6}\s*/g, '$1')
-    .replace(/(\*\*|__)/g, '')
-    .replace(/^\s*[-*]\s+/gm, '• ')
-    .replace(/^\s*\d+\.\s+/gm, '• ')
-    .replace(/\s+\n/g, '\n')
-    .trim();
+  const tokens = text.split(/(`[^`]*`|\*\*[^*]+\*\*|__[^_]+__)/g).filter(Boolean);
+  return tokens.map((token, idx) => {
+    if (/^\*\*[^*]+\*\*$/.test(token)) {
+      return <strong key={idx}>{token.slice(2, -2)}</strong>;
+    }
+    if (/^__[^_]+__$/.test(token)) {
+      return <strong key={idx}>{token.slice(2, -2)}</strong>;
+    }
+    if (/^`[^`]+`$/.test(token)) {
+      return (
+        <code key={idx} className="font-mono text-cyber-purple bg-white/5 px-1 py-0.5 rounded-sm">
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    return token;
+  });
+};
+
+const renderChatMessage = (content) => {
+  if (!content) return null;
+
+  const lines = content.split('\n');
+  const elements = [];
+  let currentList = null;
+
+  const flushList = () => {
+    if (!currentList) return;
+    elements.push(
+      <div key={`list-${elements.length}`} className="mb-3 pl-4 border-l border-white/10">
+        {currentList.items}
+      </div>
+    );
+    currentList = null;
+  };
+
+  lines.forEach((line, index) => {
+    const trimmed = line.replace(/\r$/, '');
+    if (!trimmed.trim()) {
+      flushList();
+      elements.push(<div key={`spacer-${index}`} className="h-2" />);
+      return;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,6}\s+(.*)$/);
+    const orderedMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
+    const bulletMatch = trimmed.match(/^[-*+]\s+(.*)$/);
+
+    if (headingMatch) {
+      flushList();
+      elements.push(
+        <p key={`heading-${index}`} className="text-[11px] font-semibold uppercase tracking-wider text-cyber-text mb-2">
+          {headingMatch[1]}
+        </p>
+      );
+      return;
+    }
+
+    if (orderedMatch || bulletMatch) {
+      const itemText = orderedMatch ? orderedMatch[2] : bulletMatch[1];
+      if (!currentList) {
+        currentList = { items: [], ordered: Boolean(orderedMatch) };
+      }
+      currentList.items.push(
+        <div key={`item-${index}`} className="flex gap-2 mb-2 last:mb-0">
+          <span className="font-semibold text-cyber-purple">
+            {orderedMatch ? `${orderedMatch[1]}.` : '•'}
+          </span>
+          <span className="whitespace-pre-wrap">{renderInlineMarkdown(itemText)}</span>
+        </div>
+      );
+      return;
+    }
+
+    flushList();
+    elements.push(
+      <p key={`para-${index}`} className="mb-2 last:mb-0 whitespace-pre-wrap">
+        {renderInlineMarkdown(trimmed)}
+      </p>
+    );
+  });
+
+  flushList();
+  return elements;
 };
 
 const getSavedChats = () => {
@@ -150,7 +225,7 @@ const Chatbot = () => {
 
     const newThread = {
       _id: newId,
-      chatTitle: 'New Audit Chat',
+      chatTitle: 'New Chat',
       lastUpdated: new Date().toISOString(),
       messageCount: welcomeMessages.length
     };
@@ -216,7 +291,7 @@ const Chatbot = () => {
   };
 
   return (
-    <div className="flex h-[80vh] rounded-2xl border border-white/5 bg-cyber-sec/55 overflow-hidden font-sans text-left shadow-2xl relative">
+    <div className="flex h-[80vh] rounded-2xl border border-white/5 chatbot-dark-bg font-sans text-left shadow-2xl relative">
       
       {/* 1. History Sidebar */}
       <div className="w-64 border-r border-white/5 flex flex-col justify-between bg-cyber-sec/30">
@@ -227,7 +302,7 @@ const Chatbot = () => {
             onClick={handleNewChat}
             className="w-full py-2.5 rounded-xl border border-dashed border-cyber-purple/40 hover:border-cyber-purple hover:bg-cyber-purple/5 text-cyber-purple font-bold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
-            <FiPlus className="w-4 h-4" /> New Audit Chat
+            <FiPlus className="w-4 h-4" /> New Chat
           </button>
         </div>
 
@@ -315,23 +390,7 @@ const Chatbot = () => {
                             : 'bg-cyber-purple/10 border-cyber-purple/20 text-cyber-text'
                         }`}
                       >
-                        {sanitizeChatText(msg.content).split('\n').map((line, i) => {
-                          const trimmedLine = line.trim();
-                          if (!trimmedLine) return <div key={i} className="h-2" />;
-                          if (trimmedLine.startsWith('• ')) {
-                            return (
-                              <div key={i} className="flex gap-2 mb-2 last:mb-0">
-                                <span className="font-semibold">•</span>
-                                <span>{trimmedLine.slice(2)}</span>
-                              </div>
-                            );
-                          }
-                          return (
-                            <p key={i} className="mb-2 last:mb-0">
-                              {trimmedLine}
-                            </p>
-                          );
-                        })}
+                        {renderChatMessage(msg.content)}
                       </div>
                     </div>
 

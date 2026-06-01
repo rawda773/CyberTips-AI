@@ -5,6 +5,8 @@ const { getAIResponse } = require('../config/openrouter');
 const { protect, verify2FA } = require('../middleware/auth');
 const { aiLimiter } = require('../middleware/rateLimit');
 
+const SYSTEM_AI_INSTRUCTION = `You are CyberTips AI, a professional cybersecurity consultant and virtual operations center assistant. Read the user's question carefully and answer it directly. Explain the topic clearly, provide specific recommendations, and use practical examples when appropriate. Avoid generic template sections, filler phrases, or broad advice that does not directly address the question. If the question lacks necessary detail, ask a concise clarifying question.`;
+
 const router = express.Router();
 
 router.use(protect);
@@ -77,12 +79,11 @@ router.post('/message', aiLimiter, async (req, res) => {
       content: msg.content
     }));
 
-    // Inject system instructions if it's the first message
-    if (aiContext.length === 1) {
-      aiContext.unshift({
-        role: 'system',
-        content: 'You are CyberTips AI, a highly advanced virtual cybersecurity expert and operations assistant. Provide comprehensive, accurate, and actionable recommendations on security issues, password policies, encryption, malware prevention, and corporate security guidelines. Format your output nicely using markdown.'
-      });
+    // Inject system instructions for consistent, high-quality cybersecurity assistant responses
+    if (!aiContext.length || aiContext[0].role !== 'system') {
+      aiContext.unshift({ role: 'system', content: SYSTEM_AI_INSTRUCTION });
+    } else {
+      aiContext[0] = { role: 'system', content: SYSTEM_AI_INSTRUCTION };
     }
 
     // 3. Request AI Response

@@ -1,5 +1,9 @@
 import api from './api';
 
+const formatStructuredAnswer = ({ summary, explanation, recommendedActions, bestPractices, additionalConsiderations }) => {
+  return `## Summary\n${summary}\n\n## Explanation\n${explanation}\n\n## Recommended Actions\n${recommendedActions.map((item, index) => `${index + 1}. ${item}`).join('\n')}\n\n## Best Practices\n${bestPractices.map((item) => `- ${item}`).join('\n')}\n\n## Additional Considerations\n${additionalConsiderations}`;
+};
+
 const chatbotService = {
   async getChatHistory() {
     try {
@@ -130,13 +134,15 @@ const chatbotService = {
       let botAnswer = '';
       const lowercaseMsg = message.toLowerCase();
       if (lowercaseMsg.includes('password') || lowercaseMsg.includes('credentials')) {
-        botAnswer = 'For password security, ensure your organization enforces:\n\n*   **Length & Complexity**: Minimum 12-16 characters including alphanumeric and special symbols.\n*   **MFA Deployment**: Multi-Factor Authentication (OTP, WebAuthn) acts as a second shield even if credentials leak.\n*   **Password Managers**: Use vetted vaults (like 1Password, Bitwarden) instead of writing them down.\n*   **Breach Audits**: Check your emails against data leaks using databases like *Have I Been Pwned*.';
+        botAnswer = 'Use passwords of at least 12-16 characters and enforce mixed upper-case, lower-case, numeric, and special characters. Require MFA on remote access, VPN, and admin portals, and store credentials in an approved password manager so users do not reuse passwords across services.';
       } else if (lowercaseMsg.includes('phish') || lowercaseMsg.includes('email')) {
-        botAnswer = 'Phishing is the most common attack vector. Protect yourself by:\n\n1.  **Verifying Domains**: Check email headers and matching domains closely (e.g., look for typos).\n2.  **Avoiding Links/Attachments**: Hover over links to preview destination URLs. Scan attachments before opening.\n3.  **Deploying SPF/DKIM/DMARC**: Ensure mail servers have robust DNS authentication to prevent spoofing.\n4.  **Security Training**: Conduct phishing simulations to raise employee awareness.';
+        botAnswer = 'Defend against phishing by implementing SPF, DKIM, and DMARC for your email domains, filtering suspicious attachments and URLs at the gateway, and training staff to verify unexpected requests through a separate channel. For example, require users to confirm any unexpected password reset or wire transfer request by calling a known number.';
       } else if (lowercaseMsg.includes('malware') || lowercaseMsg.includes('ransomware') || lowercaseMsg.includes('virus')) {
-        botAnswer = 'Malware mitigation requires a multi-layered approach:\n\n*   **Endpoint Detection & Response (EDR)**: Vetted security software running locally to monitor processes.\n*   **Zero-Trust Execution**: Do not execute unverified software. Run downloads in localized VM sandboxes first.\n*   **Routine System Backups**: Maintain encrypted, offline back-ups. If hit by ransomware, you can restore without paying.\n*   **Kernel/OS Hardening**: Ensure auto-updates are enabled for system security updates.';
+        botAnswer = 'Protect endpoints with EDR, keep systems patched, and maintain encrypted offline backups. If ransomware is detected, isolate the affected host immediately and restore clean backups instead of paying the attacker.';
+      } else if (lowercaseMsg.includes('hello') || lowercaseMsg.includes('hi') || lowercaseMsg.includes('help')) {
+        botAnswer = 'I am CyberTips AI, your cybersecurity advisor. Ask a specific question about a threat, control, or security configuration and I will give you a direct, practical answer.';
       } else {
-        botAnswer = `Thank you for your inquiry about "${message}". As your cybersecurity operations advisor, I suggest analyzing this through standard protocols:\n\n1.  **Risk Scoping**: Understand the asset exposure and potential business impact.\n2.  **Audit Trail Analysis**: Collect event logs, firewalls connections, and system history.\n3.  **Isolation**: Quarantine compromised edge nodes immediately to contain lateral movement.\n4.  **Remediation**: Re-image systems and rotate credentials immediately.\n\nLet me know if you would like me to detail specific commands or outline standard operating procedures for this threat scenario.`;
+        botAnswer = 'Please tell me the specific security concern or environment you need help with, such as DDoS mitigation, remote access hardening, or phishing detection, so I can provide a direct recommendation.';
       }
       
       const assistantMsg = {

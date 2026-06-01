@@ -31,7 +31,7 @@ const UserLayout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-cyber-bg text-cyber-text flex">
+    <div className="min-h-screen page-solid-bg text-cyber-text flex">
       {/* Collapsible Sidebar */}
       <UserSidebar collapsed={collapsed} setCollapsed={setCollapsed} />
       

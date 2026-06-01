@@ -326,7 +326,7 @@ const UserDashboard = () => {
                 <h4 className="text-sm font-bold text-white">Security Score</h4>
                 <span className="text-[12px] text-cyber-muted">Realtime</span>
               </div>
-              <div className="flex items-center gap-4 mt-3">
+              <div className="flex flex-col items-center justify-center gap-5 mt-3 text-center">
                 <div className="flex items-center justify-center" style={{width:96, height:96}}>
                   <div style={{width:96, height:96, borderRadius:999, background: `conic-gradient(#8B5CF6 ${securityScore * 3.6}deg, rgba(255,255,255,0.05) 0deg)`}} className="flex items-center justify-center">
                     <div className="w-20 h-20 rounded-full bg-cyber-bg/60 flex items-center justify-center">
@@ -334,9 +334,10 @@ const UserDashboard = () => {
                     </div>
                   </div>
                 </div>
+
                 <div className="text-xs text-cyber-muted">
-                  <div className="font-medium text-white">{securityScore >= 80 ? 'Good' : securityScore >= 60 ? 'Moderate' : 'At Risk'}</div>
-                  <p className="mt-2">{securityScore >= 80 ? 'Keep up the good work. Maintain 2FA and weekly sync.' : 'Review recent alerts and secure admin accounts.'}</p>
+                  <div className="font-medium text-white mb-2">{securityScore >= 80 ? 'Good' : securityScore >= 60 ? 'Moderate' : 'At Risk'}</div>
+                  <p className="mt-0">{securityScore >= 80 ? 'Keep up the good work. Maintain 2FA and weekly sync.' : 'Review recent alerts and secure admin accounts.'}</p>
                 </div>
               </div>
             </div>

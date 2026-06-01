@@ -42,8 +42,11 @@ const LandingPage = () => {
     }, 1200);
   };
 
+  // Particle density & speed tuning
+  const PARTICLE_COUNT = 22; // adjust this number to increase/decrease particles
+
   return (
-    <div className="bg-cyber-bg text-cyber-text min-h-screen relative font-sans">
+    <div className="landing-animated bg-cyber-bg text-cyber-text min-h-screen relative font-sans">
       <Navbar />
 
       {/* Hero Section */}
@@ -54,6 +57,22 @@ const LandingPage = () => {
         
         {/* Tech Grid Background Lines */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none" />
+
+        {/* Landing-only animated overlays (orbs, particles, scanline) */}
+        <div className="landing-orbs pointer-events-none">
+          <div className="landing-orb blue slow" />
+          <div className="landing-orb purple slow" />
+        </div>
+        <div className="landing-particles" aria-hidden="true">
+          {Array.from({ length: PARTICLE_COUNT }).map((_, i) => (
+            <span
+              key={i}
+              className={`particle ${Math.random() > 0.6 ? 'purple' : 'blue'} ${i % 3 === 0 ? 'big' : i % 2 === 0 ? 'med' : 'small'} ${Math.random() > 0.5 ? 'float-fast' : 'float-slow'}`}
+              style={{ left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%`, opacity: 0.3 + Math.random() * 0.6 }}
+            />
+          ))}
+        </div>
+        <div className="landing-scan" aria-hidden="true" />
 
         <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
           
