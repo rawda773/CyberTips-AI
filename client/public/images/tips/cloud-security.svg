@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#081427" />
+      <stop offset="100%" stop-color="#143251" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)" />
+  <rect x="160" y="190" width="880" height="310" rx="50" fill="#111827" opacity="0.94" />
+  <path d="M430 300c-30 0-54 24-54 54 0 8 2 15 5 22-29 7-53 33-53 65 0 37 30 66 67 66h310c37 0 67-29 67-66 0-31-24-58-54-65 3-7 5-14 5-22 0-30-24-54-54-54-10 0-20 3-29 8-17-48-82-69-129-40-22-16-49-17-72-7-13-15-32-24-53-24z" fill="#7dd3fc" opacity="0.95" />
+  <text x="600" y="560" text-anchor="middle" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-size="42">Cloud Security</text>
+</svg>

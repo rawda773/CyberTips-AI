@@ -2,11 +2,68 @@ const express = require('express');
 const User = require('../models/User');
 const Message = require('../models/Message');
 const SecurityLog = require('../models/SecurityLog');
+const Report = require('../models/Report');
+const AnalyticsRecord = require('../models/AnalyticsRecord');
 const Notification = require('../models/Notification');
 const { protect, verify2FA } = require('../middleware/auth');
 const { adminOnly } = require('../middleware/admin');
+const { adminSearchLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
+
+const validateAdminSearchQuery = (query) => {
+  const trimmed = String(query || '').trim();
+  if (!trimmed || trimmed.length > 100) return null;
+  const forbidden = /(\$|\{|\}|\/\*|\*\/|;|--|\b(auth|token|secret|raw|db|passwd|password)\b)/i;
+  if (forbidden.test(trimmed)) return null;
+  return trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+};
+
+const buildSettingsSearchResults = (queryRegex) => {
+  const settingsOptions = [
+    { id: 'settings_profile', label: 'Profile Settings', description: 'Manage administrator profile details and contact email.' },
+    { id: 'settings_security', label: 'Security Settings', description: 'Configure MFA, login policies, and session timeout rules.' },
+    { id: 'settings_notifications', label: 'Notification Preferences', description: 'Adjust alerts and email summary delivery settings.' },
+    { id: 'settings_api', label: 'API Access Settings', description: 'Manage API keys and system integration tokens.' },
+    { id: 'settings_privacy', label: 'Privacy & Data Retention', description: 'Review data retention and privacy controls.' }
+  ];
+
+  return settingsOptions.filter((item) => queryRegex.test(item.label) || queryRegex.test(item.description));
+};
+
+const buildDashboardSearchResults = async (queryRegex) => {
+  const totalUsers = await User.countDocuments();
+  const activeUsers = await User.countDocuments({ status: 'active' });
+  const aiRequests = await Message.countDocuments({ role: 'assistant' });
+  const threatAlerts = await SecurityLog.countDocuments({
+    eventType: { $in: ['login_failed', 'otp_failed', 'user_suspended'] }
+  });
+
+  const dashboardItems = [];
+  if (/user|account|active|inactive|status/i.test(queryRegex.source)) {
+    dashboardItems.push({
+      title: 'User Metrics',
+      description: `${activeUsers} active users out of ${totalUsers} total accounts.`,
+      category: 'dashboard'
+    });
+  }
+  if (/ai|token|request|assistant|model/i.test(queryRegex.source)) {
+    dashboardItems.push({
+      title: 'AI Request Metrics',
+      description: `${aiRequests} assistant interactions processed in the current operational window.`,
+      category: 'dashboard'
+    });
+  }
+  if (/threat|login|otp|suspended|alert|security/i.test(queryRegex.source)) {
+    dashboardItems.push({
+      title: 'Threat Alerts',
+      description: `${threatAlerts} recent security alerts found in the audit stream.`,
+      category: 'dashboard'
+    });
+  }
+
+  return dashboardItems;
+};
 
 router.use(protect);
 router.use(verify2FA);
@@ -15,6 +72,54 @@ router.use(adminOnly);
 // ==========================================
 // 1. User Management CRUD
 // ==========================================
+
+// @route   POST /api/admin/users
+// @desc    Create a new user account
+router.post('/users', async (req, res) => {
+  const { name, username, email, password, role, status } = req.body;
+
+  if (!name || !email || !password) {
+    return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
+  }
+
+  try {
+    const existingEmail = await User.findOne({ email: email.toLowerCase().trim() });
+    if (existingEmail) {
+      return res.status(409).json({ success: false, message: 'A user with this email already exists.' });
+    }
+
+    if (username) {
+      const existingUsername = await User.findOne({ username: username.toLowerCase().trim() });
+      if (existingUsername) {
+        return res.status(409).json({ success: false, message: 'A user with this username already exists.' });
+      }
+    }
+
+    const newUser = await User.create({
+      name: name.trim(),
+      username: username ? username.trim().toLowerCase() : undefined,
+      email: email.trim().toLowerCase(),
+      password,
+      role: role || 'user',
+      status: status || 'active'
+    });
+
+    await SecurityLog.create({
+      eventType: 'user_created_by_admin',
+      userId: req.user._id,
+      email: req.user.email,
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+      details: `Admin created user: ${newUser.email} (Role: ${newUser.role}, Status: ${newUser.status})`,
+      status: 'success'
+    });
+
+    res.status(201).json({ success: true, message: 'User created successfully', user: newUser });
+  } catch (error) {
+    console.error('Admin create user error:', error);
+    res.status(500).json({ success: false, message: 'Server error creating user' });
+  }
+});
 
 // @route   GET /api/admin/users
 // @desc    List all users (with search query)
@@ -27,6 +132,7 @@ router.get('/users', async (req, res) => {
       query = {
         $or: [
           { name: { $regex: search, $options: 'i' } },
+          { username: { $regex: search, $options: 'i' } },
           { email: { $regex: search, $options: 'i' } }
         ]
       };
@@ -39,10 +145,98 @@ router.get('/users', async (req, res) => {
   }
 });
 
+// @route   GET /api/admin/search
+// @desc    Admin full search across allowed backend collections
+router.get('/search', adminSearchLimiter, async (req, res) => {
+  const queryText = validateAdminSearchQuery(req.query.search);
+  if (!queryText) {
+    return res.status(400).json({ success: false, message: 'Invalid or missing search query.' });
+  }
+
+  try {
+    const queryRegex = new RegExp(queryText, 'i');
+
+    const [users, logs, reports, analytics, aiMonitoring, securityCenter] = await Promise.all([
+      User.find({
+        $or: [
+          { username: queryRegex },
+          { email: queryRegex },
+          { name: queryRegex }
+        ]
+      }).limit(50),
+      SecurityLog.find({
+        $or: [
+          { email: queryRegex },
+          { details: queryRegex },
+          { ipAddress: queryRegex },
+          { eventType: queryRegex }
+        ]
+      }).sort({ timestamp: -1 }).limit(100),
+      Report.find({
+        $or: [
+          { title: queryRegex },
+          { description: queryRegex },
+          { category: queryRegex }
+        ]
+      }).limit(50),
+      AnalyticsRecord.find({
+        $or: [
+          { label: queryRegex },
+          { detail: queryRegex },
+          { type: queryRegex }
+        ]
+      }).limit(50),
+      Message.find({
+        $or: [
+          { content: queryRegex },
+          { chatTitle: queryRegex },
+          { modelUsed: queryRegex }
+        ]
+      }).sort({ timestamp: -1 }).limit(50),
+      SecurityLog.find({
+        $or: [
+          { eventType: queryRegex },
+          { details: queryRegex }
+        ]
+      }).sort({ timestamp: -1 }).limit(50)
+    ]);
+
+    const dashboard = await buildDashboardSearchResults(queryRegex);
+    const settings = buildSettingsSearchResults(queryRegex);
+
+    await SecurityLog.create({
+      eventType: 'admin_search',
+      userId: req.user._id,
+      email: req.user.email,
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+      details: `Admin search query executed: ${req.query.search}`,
+      status: 'success'
+    });
+
+    return res.json({
+      success: true,
+      results: {
+        dashboard,
+        users,
+        logs,
+        reports,
+        analytics,
+        aiMonitoring,
+        securityCenter,
+        settings
+      }
+    });
+  } catch (error) {
+    console.error('Admin search error:', error);
+    res.status(500).json({ success: false, message: 'Server error executing admin search' });
+  }
+});
+
 // @route   PUT /api/admin/users/:id
 // @desc    Update a user's details
 router.put('/users/:id', async (req, res) => {
-  const { name, email, role, status } = req.body;
+  const { name, username, email, role, status } = req.body;
 
   try {
     const user = await User.findById(req.params.id);
@@ -50,8 +244,23 @@ router.put('/users/:id', async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
+    if (email && email.toLowerCase().trim() !== user.email) {
+      const existingEmail = await User.findOne({ email: email.toLowerCase().trim() });
+      if (existingEmail) {
+        return res.status(409).json({ success: false, message: 'A user with this email already exists.' });
+      }
+      user.email = email.trim().toLowerCase();
+    }
+
+    if (username && username.trim().toLowerCase() !== user.username) {
+      const existingUsername = await User.findOne({ username: username.trim().toLowerCase() });
+      if (existingUsername) {
+        return res.status(409).json({ success: false, message: 'A user with this username already exists.' });
+      }
+      user.username = username.trim().toLowerCase();
+    }
+
     if (name) user.name = name;
-    if (email) user.email = email;
     if (role) user.role = role;
     if (status) user.status = status;
 
@@ -239,8 +448,7 @@ router.get('/analytics', async (req, res) => {
     ];
 
     const modelDistribution = [
-      { model: 'GPT-4o-mini', percentage: 55 },
-      { model: 'Llama-3-8b', percentage: 35 },
+      { model: 'openai/gpt-oss-120b:free', percentage: 90 },
       { model: 'Local Fallback', percentage: 10 }
     ];
 

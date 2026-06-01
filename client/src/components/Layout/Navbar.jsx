@@ -1,14 +1,36 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { FiShield, FiMenu, FiX, FiCpu } from 'react-icons/fi';
+import { FiShield, FiMenu, FiX, FiCpu, FiBell, FiUser, FiLogOut } from 'react-icons/fi';
+import userService from '../../services/user';
+import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { addNotification } = useNotification();
+
+  const [showNotif, setShowNotif] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [showProfile, setShowProfile] = useState(false);
+
+  const loadNotifications = async () => {
+    try {
+      const res = await userService.getNotifications();
+      if (res?.success) setNotifications(res.notifications || []);
+    } catch (err) {
+      console.warn('Failed to load notifications', err);
+    }
+  };
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadNotifications();
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -74,12 +96,63 @@ const Navbar = () => {
         {/* CTA Buttons */}
         <div className="hidden md:flex items-center gap-4">
           {isAuthenticated ? (
-            <Link
-              to={dashboardRoute}
-              className="px-5 py-2.5 rounded-xl bg-cyber-purple text-white text-sm font-medium hover:bg-cyber-purple/80 transition-colors shadow-lg shadow-cyber-purple/20 flex items-center gap-2"
-            >
-              <FiCpu className="w-4 h-4" /> Console
-            </Link>
+            <>
+              <button onClick={() => { setShowNotif(!showNotif); if (!showNotif) loadNotifications(); }} className="p-2 rounded-md hover:bg-white/5">
+                <FiBell className="w-5 h-5 text-cyber-text" />
+              </button>
+
+              {/* Notifications dropdown */}
+              {showNotif && (
+                <div className="absolute right-6 top-16 w-80 bg-cyber-bg border border-white/5 rounded-xl shadow-xl p-3 z-50">
+                  <div className="flex items-center justify-between mb-2">
+                    <strong className="text-sm text-white">Notifications</strong>
+                    <button onClick={async () => { await userService.clearNotifications(); setNotifications([]); addNotification('Notifications cleared', '', 'success'); }} className="text-xs text-cyber-muted">Clear All</button>
+                  </div>
+                  <div className="flex flex-col gap-2 max-h-60 overflow-auto">
+                    {notifications.length === 0 && <div className="text-xs text-cyber-muted">No notifications</div>}
+                    {notifications.map(n => (
+                      <div key={n._id} className={`p-2 rounded-md ${n.read ? 'bg-white/2' : 'bg-white/3'}`}>
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="text-sm text-white font-semibold">{n.title}</div>
+                            <div className="text-xs text-cyber-muted">{n.message}</div>
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            <button onClick={async () => { await userService.markAsRead(n._id); n.read = true; setNotifications([...notifications]); addNotification('Marked read', n.title, 'info'); }} className="text-[11px] text-cyber-blue">Mark</button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 text-center">
+                    <Link to="/dashboard/notifications" onClick={() => setShowNotif(false)} className="text-xs text-cyber-blue">View all</Link>
+                  </div>
+                </div>
+              )}
+
+              <Link
+                to={dashboardRoute}
+                className="px-4 py-2 rounded-xl bg-cyber-purple text-white text-sm font-medium hover:bg-cyber-purple/80 transition-colors shadow-lg shadow-cyber-purple/20 flex items-center gap-2"
+              >
+                <FiCpu className="w-4 h-4" /> Console
+              </Link>
+
+              {/* Profile dropdown toggle */}
+              <div className="relative">
+                <button onClick={() => setShowProfile(!showProfile)} className="ml-2 p-2 rounded-md hover:bg-white/5 flex items-center gap-2">
+                  <FiUser className="w-5 h-5 text-cyber-text" />
+                  <span className="text-sm text-cyber-text">{user?.name?.split(' ')[0] || 'User'}</span>
+                </button>
+                {showProfile && (
+                  <div className="absolute right-0 mt-2 w-44 bg-cyber-bg border border-white/5 rounded-xl shadow-lg p-2 z-50">
+                    <Link to="/profile" className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">My Profile</Link>
+                    <Link to="/settings" className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">Settings</Link>
+                    <Link to="/bookmarks" className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">Bookmarks</Link>
+                    <button onClick={() => { logout(); navigate('/'); }} className="w-full text-left px-3 py-2 text-sm text-cyber-danger hover:bg-white/3 rounded">Logout</button>
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
             <>
               <Link

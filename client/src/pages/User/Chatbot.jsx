@@ -5,6 +5,8 @@ import chatbotService from '../../services/chatbot';
 import Spinner from '../../components/Common/Spinner';
 import { useNotification } from '../../context/NotificationContext';
 
+const CHAT_HISTORY_KEY = 'sim_chats';
+
 const sanitizeChatText = (text) => {
   if (!text) return '';
 
@@ -18,6 +20,29 @@ const sanitizeChatText = (text) => {
     .replace(/\s+\n/g, '\n')
     .trim();
 };
+
+const getSavedChats = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CHAT_HISTORY_KEY) || '[]');
+  } catch {
+    return [];
+  }
+};
+
+const saveChats = (chats) => {
+  localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chats));
+};
+
+const createWelcomeMessages = (chatId) => [
+  {
+    _id: `m_welcome_${chatId}`,
+    role: 'assistant',
+    content:
+      'Hello! I am CyberTips AI, your virtual security advisor. Ask me to audit firewall policies, assess incident response steps, or recommend hardening controls for your network.',
+    timestamp: new Date().toISOString(),
+    modelUsed: 'Local Fallback'
+  }
+];
 
 const Chatbot = () => {
   const location = useLocation();
@@ -40,18 +65,25 @@ const Chatbot = () => {
       if (data.success) {
         setHistory(data.chats);
         
-        // Auto-select thread if specified or default first
         if (autoSelectId) {
           setActiveChatId(autoSelectId);
         } else if (data.chats.length > 0 && !activeChatId) {
           setActiveChatId(data.chats[0]._id);
         } else if (data.chats.length === 0) {
-          // If no chats exist, trigger a new one
           handleNewChat();
         }
       }
     } catch (err) {
       console.error(err);
+      const savedChats = getSavedChats();
+      setHistory(savedChats);
+      if (!activeChatId) {
+        if (savedChats.length > 0) {
+          setActiveChatId(savedChats[0]._id);
+        } else {
+          handleNewChat();
+        }
+      }
     } finally {
       setLoadingHistory(false);
     }
@@ -79,10 +111,19 @@ const Chatbot = () => {
       try {
         const data = await chatbotService.getChatMessages(activeChatId);
         if (data.success) {
-          setMessages(data.messages);
+          if (!data.messages?.length) {
+            const welcomeMessages = createWelcomeMessages(activeChatId);
+            setMessages(welcomeMessages);
+            localStorage.setItem(`sim_messages_${activeChatId}`, JSON.stringify(welcomeMessages));
+          } else {
+            setMessages(data.messages);
+          }
         }
       } catch (err) {
         console.error(err);
+        const fallbackMessages = createWelcomeMessages(activeChatId);
+        setMessages(fallbackMessages);
+        localStorage.setItem(`sim_messages_${activeChatId}`, JSON.stringify(fallbackMessages));
       } finally {
         setLoadingMessages(false);
       }
@@ -102,25 +143,23 @@ const Chatbot = () => {
 
   const handleNewChat = () => {
     const newId = 'chat_' + Date.now();
+    const welcomeMessages = createWelcomeMessages(newId);
+
     setActiveChatId(newId);
-    setMessages([
-      {
-        _id: 'm_welcome',
-        role: 'assistant',
-        content: 'Hello! I am CyberTips AI, your virtual operations advisor. Ask me to audit credentials rules, outline sandboxing steps, or generate firewall segments.',
-        timestamp: new Date().toISOString(),
-        modelUsed: 'Local Fallback'
-      }
-    ]);
-    
-    // Add to history sidebar list immediately
+    setMessages(welcomeMessages);
+
     const newThread = {
       _id: newId,
-      chatTitle: 'New Conversation',
+      chatTitle: 'New Audit Chat',
       lastUpdated: new Date().toISOString(),
-      messageCount: 1
+      messageCount: welcomeMessages.length
     };
-    setHistory(prev => [newThread, ...prev]);
+
+    setHistory((prev) => [newThread, ...prev.filter((chat) => chat._id !== newId)]);
+
+    const savedChats = getSavedChats();
+    saveChats([newThread, ...savedChats.filter((chat) => chat._id !== newId)]);
+    localStorage.setItem(`sim_messages_${newId}`, JSON.stringify(welcomeMessages));
   };
 
   const handleSendMessage = async (e) => {
@@ -237,12 +276,12 @@ const Chatbot = () => {
           <div className="flex items-center gap-2.5">
             <FiTerminal className="text-cyber-purple w-4.5 h-4.5" />
             <span className="font-mono text-xs font-bold text-cyber-text uppercase tracking-wider">
-              {activeChatId ? `Active Session: ${activeChatId.substring(0, 14)}` : 'Secure Terminal'}
+              CYBERTIPS AI
             </span>
           </div>
           <div className="text-[10px] text-cyber-muted font-mono flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-cyber-success animate-ping" />
-            Vetted TLS channel
+            Online • Secure Connection
           </div>
         </div>
 

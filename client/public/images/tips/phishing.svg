@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#08101f" />
+      <stop offset="100%" stop-color="#112438" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)" />
+  <path d="M320 185h560v305H320z" fill="#111827" opacity="0.95" rx="46" />
+  <path d="M540 255h120v35H540z" fill="#38bdf8" rx="15" />
+  <path d="M510 330l80 90 80-90" fill="none" stroke="#7dd3fc" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M540 430h120v18H540z" fill="#7dd3fc" />
+  <line x1="330" y1="475" x2="870" y2="475" stroke="#0ea5e9" stroke-width="16" stroke-linecap="round" />
+  <text x="600" y="570" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="42">Phishing</text>
+</svg>

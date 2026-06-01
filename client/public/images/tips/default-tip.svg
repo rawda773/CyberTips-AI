@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#09111f" />
+      <stop offset="100%" stop-color="#172a3f" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)" />
+  <rect x="130" y="150" width="940" height="375" rx="55" fill="#111827" opacity="0.95" />
+  <circle cx="600" cy="340" r="98" fill="#0ea5e9" opacity="0.95" />
+  <path d="M570 305h60v110h-60z" fill="#0f172a" />
+  <path d="M550 360h100v20H550z" fill="#0f172a" />
+  <rect x="450" y="460" width="300" height="18" rx="9" fill="#38bdf8" />
+  <text x="600" y="570" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="42">Security Tip</text>
+</svg>

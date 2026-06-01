@@ -58,7 +58,7 @@ const chatbotService = {
             role: 'assistant',
             content: 'To analyze a sudden spike in port scanning traffic, follow these steps:\n\n1. **Identify the Sources**: Review your firewall logs or SIEM alerts to isolate the source IP addresses generating the scans.\n2. **Determine Scan Type**: Is it a horizontal scan (scanning one port across many IPs) or vertical scan (scanning many ports on a single host)?\n3. **Assess Target Exposure**: Verify if scanned ports are open to the internet and what services are listening.\n4. **Mitigate and Block**: Implement temporary firewall block rules for the scanning IPs and rate-limit edge ports.',
             timestamp: new Date(Date.now() - 1000 * 60 * 31).toISOString(),
-            modelUsed: 'GPT-4o-mini'
+            modelUsed: 'openai/gpt-oss-120b:free'
           },
           {
             _id: 'm3',
@@ -71,7 +71,7 @@ const chatbotService = {
             role: 'assistant',
             content: 'Yes! For investigating malicious IP addresses, I highly recommend checking these threat intelligence feeds:\n\n*   **VirusTotal**: Provides cumulative analysis from multiple security scanners.\n*   **AbuseIPDB**: Excellent database for tracking reports of spamming, port scans, and DDoS activities.\n*   **Shodan**: Useful to see what services and vulnerabilities are publicly known for that host.\n*   **AlienVault OTX**: Open Threat Exchange provides community pulses on indicators of compromise.',
             timestamp: new Date(Date.now() - 1000 * 60 * 29).toISOString(),
-            modelUsed: 'GPT-4o-mini'
+            modelUsed: 'openai/gpt-oss-120b:free'
           }
         ];
       } else if (chatId === 'chat_default_2') {
@@ -87,7 +87,7 @@ const chatbotService = {
             role: 'assistant',
             content: 'When configuring an external DMZ (Demilitarized Zone) firewall, adhere to the **Principle of Least Privilege**:\n\n1.  **Block by Default**: Close all incoming and outgoing ports. Explicitly permit only required ports (e.g., HTTP/HTTPS on 80/443 for web hosts).\n2.  **Segregate DMZ and Internal Net**: Do NOT allow the DMZ to initiate connections into your internal LAN. Internal LAN hosts should initiate connections into the DMZ instead.\n3.  **Strict Logs**: Stream all firewall audit logs to a remote, read-only SIEM server.\n4.  **Use Multi-Homed Firewalls**: Deploy a dual-firewall architecture if possible (External firewall -> DMZ -> Internal firewall).',
             timestamp: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
-            modelUsed: 'Llama-3-8b'
+            modelUsed: 'openai/gpt-oss-120b:free'
           }
         ];
       } else {
@@ -144,7 +144,7 @@ const chatbotService = {
         role: 'assistant',
         content: botAnswer,
         timestamp: new Date(Date.now() + 1000).toISOString(),
-        modelUsed: 'GPT-4o-mini',
+        modelUsed: 'openai/gpt-oss-120b:free',
         tokensUsed: Math.floor(100 + Math.random() * 200)
       };
       messages.push(assistantMsg);

@@ -3,6 +3,49 @@ import { FiFileText, FiDownload, FiCheckCircle, FiShield, FiAlertOctagon } from 
 import Spinner from '../../components/Common/Spinner';
 import { useNotification } from '../../context/NotificationContext';
 
+const escapePdfText = (text) => {
+  return text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+};
+
+const buildSimplePdf = (text) => {
+  const lines = text.split('\n');
+  const linesContent = lines
+    .map((line, index) => `BT /F1 12 Tf 50 ${760 - index * 16} Td (${escapePdfText(line)}) Tj ET`)
+    .join('\n');
+
+  const encoder = new TextEncoder();
+  const object1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+  const object2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
+  const object3 = '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n';
+  const object4Header = `4 0 obj\n<< /Length ${encoder.encode(linesContent).length} >>\nstream\n`;
+  const object4Footer = '\nendstream\nendobj\n';
+  const object5 = '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
+  const body = object1 + object2 + object3 + object4Header + linesContent + object4Footer + object5;
+
+  let offset = 0;
+  const positions = [
+    offset,
+    offset += encoder.encode(object1).length,
+    offset += encoder.encode(object2).length,
+    offset += encoder.encode(object3).length,
+    offset += encoder.encode(object4Header).length,
+  ];
+  offset += encoder.encode(linesContent + object4Footer).length;
+  positions.push(offset);
+  offset += encoder.encode(object5).length;
+  const xrefStart = offset;
+
+  const xref = [
+    'xref\n0 6\n',
+    '0000000000 65535 f \n',
+    ...positions.map((pos) => String(pos).padStart(10, '0') + ' 00000 n \n'),
+  ].join('');
+
+  const trailer = `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  return body + xref + trailer;
+};
+
+
 const AdminReports = () => {
   const { addNotification } = useNotification();
   
@@ -34,17 +77,37 @@ const AdminReports = () => {
 
   const handleDownload = () => {
     if (!compiledReport) return;
-    
-    // Create a real browser download simulation using memory data
-    const content = `CYBERTIPS AI SECURITY AUDIT REPORT\n` +
-                    `=================================\n` +
-                    `Report Serial: ${compiledReport.id}\n` +
-                    `Compiled On: ${new Date(compiledReport.timestamp).toLocaleString()}\n` +
-                    `Operational Scope: ${compiledReport.type.toUpperCase()} - ${compiledReport.range}\n\n` +
-                    `This file simulates a secure encrypted PDF/JSON data stream compiled for administrative review.\n` +
-                    `All platform perimeter status parameters are currently evaluated as operational. Zero critical vulnerabilities detected.`;
-    
-    const blob = new Blob([content], { type: 'text/plain' });
+
+    const reportData = {
+      id: compiledReport.id,
+      type: compiledReport.type,
+      range: compiledReport.range,
+      timestamp: compiledReport.timestamp,
+      fileName: compiledReport.fileName,
+    };
+
+    let blob;
+    if (compiledReport.format === 'pdf') {
+      const content = `CYBERTIPS AI SECURITY AUDIT REPORT\n` +
+                      `Report Serial: ${reportData.id}\n` +
+                      `Compiled On: ${new Date(reportData.timestamp).toLocaleString()}\n` +
+                      `Operational Scope: ${reportData.type.toUpperCase()} - ${reportData.range}\n\n` +
+                      `This report contains a secure audit summary for administrative review.`;
+      blob = new Blob([buildSimplePdf(content)], { type: 'application/pdf' });
+    } else if (compiledReport.format === 'json') {
+      const jsonText = JSON.stringify({
+        reportId: reportData.id,
+        reportType: reportData.type,
+        dateRange: reportData.range,
+        generatedOn: reportData.timestamp,
+        summary: 'Simulated export payload for CyberTips report engine.',
+      }, null, 2);
+      blob = new Blob([jsonText], { type: 'application/json' });
+    } else {
+      const csvText = `Report ID,Report Type,Date Range,Generated On,Summary\n"${reportData.id}","${reportData.type}","${reportData.range}","${new Date(reportData.timestamp).toLocaleString()}","Simulated export payload for CyberTips report engine."`;
+      blob = new Blob([csvText], { type: 'text/csv' });
+    }
+
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -53,7 +116,7 @@ const AdminReports = () => {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    
+
     addNotification('File Dispatched', `File ${compiledReport.fileName} dispatched to local downloads folder.`, 'success');
   };
 
@@ -173,9 +236,17 @@ const AdminReports = () => {
               </button>
             </div>
           ) : (
-            <div className="py-16 text-center text-cyber-muted flex flex-col items-center gap-2">
+            <div className="py-16 text-center text-cyber-muted flex flex-col items-center gap-4">
               <FiFileText className="w-10 h-10 opacity-30" />
               <span className="text-[10px] uppercase font-mono tracking-wider">No active compiled report streams.</span>
+              <p className="max-w-xs text-[11px] text-cyber-muted">Generate a new export report using the compiler pane to the left, then download it here.</p>
+              <button
+                type="button"
+                onClick={handleGenerate}
+                className="px-5 py-2 rounded-xl bg-cyber-purple text-white text-xs font-semibold uppercase tracking-wider hover:bg-cyber-purple/80 transition-colors"
+              >
+                Start Compile
+              </button>
             </div>
           )}
         </div>

@@ -4,6 +4,7 @@ import { FiBookmark, FiTrash2, FiShield, FiLock, FiAlertTriangle, FiZap } from '
 import tipsService from '../../services/tips';
 import Spinner from '../../components/Common/Spinner';
 import { useNotification } from '../../context/NotificationContext';
+import { getTipImage } from '../../utils/tipImageMapper';
 
 const categoryTabs = [
   { label: 'Password', slug: 'password' },
@@ -163,50 +164,62 @@ const Tips = () => {
           {filteredTips.map((tip) => {
             const isBookmarked = bookmarkedIds.includes(tip._id);
             const icon = iconMap[tip.category] || <FiZap className="w-5 h-5" />;
+            const tipImage = getTipImage(tip.category);
 
             return (
               <article
                 key={tip._id}
-                className="glass-panel border-white/5 p-5 rounded-3xl shadow-xl flex flex-col gap-4 transition-all duration-300 hover:-translate-y-0.5"
+                className="glass-panel border-white/5 rounded-3xl shadow-xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5"
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-3xl bg-cyber-blue/10 border border-cyber-blue/20 p-3 text-cyber-blue">
-                      {icon}
-                    </div>
-                    <div>
-                      <span className="text-[11px] font-semibold uppercase tracking-widest text-cyber-blue">{tip.category}</span>
-                      <h2 className="mt-2 text-lg font-semibold text-white leading-snug">{tip.title}</h2>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleToggleBookmark(tip._id)}
-                      className={`inline-flex items-center justify-center rounded-full p-2 transition-colors ${
-                        isBookmarked ? 'bg-cyber-blue/10 text-cyber-blue' : 'bg-white/5 text-cyber-muted hover:bg-white/10 hover:text-cyber-text'
-                      }`}
-                      title={isBookmarked ? 'Remove Bookmark' : 'Save Bookmark'}
-                    >
-                      <FiBookmark className="w-4 h-4" />
-                    </button>
-                    {!tip.isSystem && (
-                      <button
-                        onClick={() => handleDeleteTip(tip._id)}
-                        className="inline-flex items-center justify-center rounded-full p-2 text-cyber-muted hover:bg-white/10 hover:text-cyber-danger transition-colors"
-                        title="Delete tip"
-                      >
-                        <FiTrash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
+                <div className="h-56 w-full overflow-hidden bg-slate-950">
+                  <img
+                    src={tipImage}
+                    alt={`${tip.category || 'Cybersecurity'} tip image`}
+                    className="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
+                    onError={(e) => { e.currentTarget.src = '/images/tips/default-tip.svg'; }}
+                  />
                 </div>
 
-                <p className="text-sm text-cyber-muted leading-7 line-clamp-3">{tip.description}</p>
+                <div className="p-5 flex flex-col gap-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="rounded-3xl bg-cyber-blue/10 border border-cyber-blue/20 p-3 text-cyber-blue">
+                        {icon}
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-semibold uppercase tracking-widest text-cyber-blue">{tip.category}</span>
+                        <h2 className="mt-2 text-lg font-semibold text-white leading-snug">{tip.title}</h2>
+                      </div>
+                    </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-cyber-muted font-mono">
-                  <span>{tip.isSystem ? 'System tip' : 'Generated tip'}</span>
-                  <span>{new Date(tip.createdAt || Date.now()).toLocaleDateString()}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleToggleBookmark(tip._id)}
+                        className={`inline-flex items-center justify-center rounded-full p-2 transition-colors ${
+                          isBookmarked ? 'bg-cyber-blue/10 text-cyber-blue' : 'bg-white/5 text-cyber-muted hover:bg-white/10 hover:text-cyber-text'
+                        }`}
+                        title={isBookmarked ? 'Remove Bookmark' : 'Save Bookmark'}
+                      >
+                        <FiBookmark className="w-4 h-4" />
+                      </button>
+                      {!tip.isSystem && (
+                        <button
+                          onClick={() => handleDeleteTip(tip._id)}
+                          className="inline-flex items-center justify-center rounded-full p-2 text-cyber-muted hover:bg-white/10 hover:text-cyber-danger transition-colors"
+                          title="Delete tip"
+                        >
+                          <FiTrash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-cyber-muted leading-7 line-clamp-3">{tip.description}</p>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-cyber-muted font-mono">
+                    <span>{tip.isSystem ? 'System tip' : 'Generated tip'}</span>
+                    <span>{new Date(tip.createdAt || Date.now()).toLocaleDateString()}</span>
+                  </div>
                 </div>
               </article>
             );

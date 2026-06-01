@@ -94,7 +94,7 @@ const AdminAIMonitoring = () => {
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div className="p-4 rounded-xl bg-cyber-bg/40 border border-white/5 text-center flex flex-col gap-1">
-            <span className="text-cyber-purple font-bold text-sm">GPT-4o-mini</span>
+            <span className="text-cyber-purple font-bold text-sm">openai/gpt-oss-120b:free</span>
             <span className="text-lg font-bold text-white mt-1">{metrics?.modelBreakdown?.gpt4 || 0} hits</span>
             <span className="text-[10px] text-cyber-muted">Performs security guidelines</span>
           </div>
@@ -150,7 +150,7 @@ const AdminAIMonitoring = () => {
                     </td>
                     <td className="px-6 py-4">
                       <span className="px-2 py-0.5 rounded text-[9px] font-bold border border-cyber-purple/20 bg-cyber-purple/10 text-cyber-purple uppercase">
-                        {req.modelUsed || 'GPT-4o-mini'}
+                          {req.modelUsed || 'openai/gpt-oss-120b:free'}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-center text-white font-bold">

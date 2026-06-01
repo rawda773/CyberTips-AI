@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { FiLayout, FiMessageSquare, FiZap, FiGlobe, FiBookmark, FiSettings, FiShield, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiLayout, FiMessageSquare, FiZap, FiBookmark, FiSettings, FiShield, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
 const UserSidebar = ({ collapsed, setCollapsed }) => {
 
@@ -7,7 +7,6 @@ const UserSidebar = ({ collapsed, setCollapsed }) => {
     { name: 'Dashboard', path: '/dashboard', icon: <FiLayout className="w-5 h-5" /> },
     { name: 'AI Chatbot', path: '/dashboard/chat', icon: <FiMessageSquare className="w-5 h-5" /> },
     { name: 'Cybersecurity Tips', path: '/dashboard/tips', icon: <FiZap className="w-5 h-5" /> },
-    { name: 'News', path: '/dashboard/news', icon: <FiGlobe className="w-5 h-5" /> },
     { name: 'Bookmarks', path: '/dashboard/bookmarks', icon: <FiBookmark className="w-5 h-5" /> },
     { name: 'Settings', path: '/dashboard/settings', icon: <FiSettings className="w-5 h-5" /> },
   ];
@@ -15,7 +14,7 @@ const UserSidebar = ({ collapsed, setCollapsed }) => {
   return (
     <aside
       className={`fixed top-0 left-0 h-screen z-30 bg-cyber-sec border-r border-white/5 flex flex-col justify-between transition-all duration-300 ${
-        collapsed ? 'w-20' : 'w-64'
+        collapsed ? 'w-20' : 'w-[280px]'
       }`}
     >
       <div>

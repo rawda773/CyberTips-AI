@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#16121f" />
+      <stop offset="100%" stop-color="#2d243c" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)" />
+  <rect x="150" y="150" width="900" height="375" rx="55" fill="#111827" opacity="0.96" />
+  <path d="M400 250h180v110H400z" fill="#ef4444" rx="26" />
+  <path d="M660 250h180v110H660z" fill="#f97316" rx="26" />
+  <path d="M520 380h160v100H520z" fill="#111827" opacity="0.95" rx="20" />
+  <path d="M520 400h160v24H520z" fill="#f8fafc" opacity="0.88" />
+  <path d="M545 430h110v10H545z" fill="#0f172a" />
+  <text x="600" y="575" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="42">Data Breach</text>
+</svg>

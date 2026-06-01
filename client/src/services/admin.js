@@ -17,6 +17,7 @@ const adminService = {
           {
             _id: 'user_seed_1',
             name: 'John Doe (Admin)',
+            username: 'johndoe',
             email: 'admin@cybertips.ai',
             role: 'admin',
             status: 'active',
@@ -26,6 +27,7 @@ const adminService = {
           {
             _id: 'user_seed_2',
             name: 'Jane Smith',
+            username: 'janesmith',
             email: 'user@cybertips.ai',
             role: 'user',
             status: 'active',
@@ -35,6 +37,7 @@ const adminService = {
           {
             _id: 'user_seed_3',
             name: 'Alice Johnson',
+            username: 'alicej',
             email: 'alice@gmail.com',
             role: 'user',
             status: 'suspended',
@@ -44,6 +47,7 @@ const adminService = {
           {
             _id: 'user_seed_4',
             name: 'Bob Miller',
+            username: 'bobmiller',
             email: 'bob.miller@company.com',
             role: 'user',
             status: 'active',
@@ -56,10 +60,49 @@ const adminService = {
 
       if (search) {
         const query = search.toLowerCase();
-        users = users.filter(u => u.name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query));
+        users = users.filter(u =>
+          u.name.toLowerCase().includes(query) ||
+          u.email.toLowerCase().includes(query) ||
+          (u.username || '').toLowerCase().includes(query)
+        );
       }
 
       return { success: true, users };
+    }
+  },
+
+  async createUser(details) {
+    try {
+      const response = await api.post('/admin/users', details);
+      return response.data;
+    } catch (error) {
+      console.warn('Create User failed, simulating locally.');
+      const localUsers = localStorage.getItem('sim_users');
+      let users = localUsers ? JSON.parse(localUsers) : [];
+
+      const duplicateEmail = users.some(u => u.email.toLowerCase() === details.email.toLowerCase());
+      if (duplicateEmail) {
+        return { success: false, message: 'A user with this email already exists.' };
+      }
+
+      const duplicateUsername = details.username && users.some(u => u.username?.toLowerCase() === details.username.toLowerCase());
+      if (duplicateUsername) {
+        return { success: false, message: 'A user with this username already exists.' };
+      }
+
+      const newUser = {
+        _id: `user_${Date.now()}`,
+        name: details.name,
+        username: details.username || '',
+        email: details.email,
+        role: details.role || 'user',
+        status: details.status || 'active',
+        createdAt: new Date().toISOString(),
+        lastLogin: new Date().toISOString()
+      };
+      users.unshift(newUser);
+      localStorage.setItem('sim_users', JSON.stringify(users));
+      return { success: true, message: 'User created successfully (Simulated)', user: newUser };
     }
   },
 
@@ -132,6 +175,73 @@ const adminService = {
   },
 
   // 2. Logs and Monitoring
+  async searchAdmin(search = '') {
+    try {
+      const response = await api.get(`/admin/search?search=${encodeURIComponent(search)}`);
+      return response.data;
+    } catch (error) {
+      console.warn('Admin search failed, simulating results.');
+
+      const localUsers = JSON.parse(localStorage.getItem('sim_users') || '[]');
+      const fallbackLogs = [
+        {
+          _id: 'l_1',
+          eventType: 'login_success',
+          email: 'admin@cybertips.ai',
+          ipAddress: '127.0.0.1',
+          userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0',
+          details: 'Successful login with 2FA verification',
+          status: 'success',
+          timestamp: new Date().toISOString()
+        },
+        {
+          _id: 'l_2',
+          eventType: 'otp_failed',
+          email: 'user@cybertips.ai',
+          ipAddress: '198.51.100.42',
+          userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X)',
+          details: 'Incorrect OTP code. Attempt 1',
+          status: 'failed',
+          timestamp: new Date(Date.now() - 1000 * 60 * 5).toISOString()
+        }
+      ];
+
+      const query = String(search).toLowerCase();
+      const filteredUsers = localUsers.filter((u) =>
+        u.name.toLowerCase().includes(query) ||
+        u.email.toLowerCase().includes(query) ||
+        (u.username || '').toLowerCase().includes(query)
+      );
+      const filteredLogs = fallbackLogs.filter((log) =>
+        log.email.toLowerCase().includes(query) ||
+        log.details.toLowerCase().includes(query) ||
+        log.ipAddress.includes(query) ||
+        log.eventType.toLowerCase().includes(query)
+      );
+      const filteredSettings = [
+        { id: 'settings_profile', label: 'Profile Settings', description: 'Manage administrator profile details and contact email.' },
+        { id: 'settings_security', label: 'Security Settings', description: 'Configure MFA, login policies, and session timeout rules.' },
+        { id: 'settings_notifications', label: 'Notification Preferences', description: 'Adjust alerts and email summary delivery settings.' },
+        { id: 'settings_api', label: 'API Access Settings', description: 'Manage API keys and system integration tokens.' },
+        { id: 'settings_privacy', label: 'Privacy & Data Retention', description: 'Review data retention and privacy controls.' }
+      ].filter((item) => item.label.toLowerCase().includes(query) || item.description.toLowerCase().includes(query));
+
+      return {
+        success: true,
+        results: {
+          dashboard: [],
+          users: filteredUsers,
+          logs: filteredLogs,
+          reports: [],
+          analytics: [],
+          aiMonitoring: [],
+          securityCenter: filteredLogs,
+          settings: filteredSettings
+        }
+      };
+    }
+  },
+
   async getLogs(eventType = '', search = '') {
     try {
       const response = await api.get(`/admin/logs?eventType=${eventType}&search=${search}`);
@@ -233,8 +343,7 @@ const adminService = {
             { month: 'May', count: userCount }
           ],
           modelDistribution: [
-            { model: 'GPT-4o-mini', percentage: 55 },
-            { model: 'Llama-3-8b', percentage: 35 },
+            { model: 'openai/gpt-oss-120b:free', percentage: 90 },
             { model: 'Local Fallback', percentage: 10 }
           ]
         }
@@ -269,7 +378,7 @@ const adminService = {
             role: 'assistant',
             content: 'To analyze a sudden spike in port scanning traffic...',
             tokensUsed: 245,
-            modelUsed: 'GPT-4o-mini',
+            modelUsed: 'openai/gpt-oss-120b:free',
             timestamp: new Date().toISOString()
           },
           {
@@ -279,7 +388,7 @@ const adminService = {
             role: 'assistant',
             content: 'When configuring an external DMZ firewall...',
             tokensUsed: 312,
-            modelUsed: 'Llama-3-8b',
+            modelUsed: 'openai/gpt-oss-120b:free',
             timestamp: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString()
           }
         ]

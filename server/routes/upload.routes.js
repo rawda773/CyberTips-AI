@@ -32,7 +32,7 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 2 * 1024 * 1024 } // 2MB
+  limits: { fileSize: 6 * 1024 * 1024 } // 6MB
 });
 
 router.post('/', protect, verify2FA, upload.single('avatar'), async (req, res) => {

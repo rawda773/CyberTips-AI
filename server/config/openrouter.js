@@ -1,38 +1,27 @@
-const getAIResponse = async (messages, model = 'meta-llama/llama-3-8b-instruct:free') => {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+const { OpenRouter } = require('@openrouter/sdk');
 
-  if (!apiKey) {
+const apiKey = process.env.OPENROUTER_API_KEY;
+const defaultModel = process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free';
+const openrouter = apiKey ? new OpenRouter({ apiKey }) : null;
+
+const getAIResponse = async (messages, model = defaultModel) => {
+  if (!apiKey || !openrouter) {
     console.log('[AI API] No OPENROUTER_API_KEY set. Triggering local mock response generator.');
     return simulateAIResponse(messages);
   }
 
   try {
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://cybertips.ai',
-        'X-Title': 'CyberTips AI Platform'
-      },
-      body: JSON.stringify({
-        model: model,
-        messages: messages,
-        temperature: 0.7,
-        max_tokens: 800
-      })
+    const completion = await openrouter.chat.send({
+      model,
+      messages,
+      temperature: 0.4,
+      stream: false
     });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`OpenRouter API responded with status ${response.status}: ${errText}`);
-    }
-
-    const data = await response.json();
     return {
-      content: data.choices[0].message.content,
-      tokensUsed: data.usage ? data.usage.total_tokens : 100,
-      model: data.model || model
+      content: completion?.choices?.[0]?.message?.content || '',
+      tokensUsed: completion?.usage?.total_tokens ?? 0,
+      model: completion?.model || model
     };
   } catch (error) {
     console.error('OpenRouter API request failed, falling back to mock:', error);

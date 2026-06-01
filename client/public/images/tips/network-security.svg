@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#07101d" />
+      <stop offset="100%" stop-color="#142a40" />
+    </linearGradient>
+    <linearGradient id="line" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)" />
+  <rect x="140" y="160" width="920" height="350" rx="50" fill="#111827" opacity="0.92" />
+  <circle cx="360" cy="310" r="45" fill="#0f172a" stroke="#38bdf8" stroke-width="14" />
+  <circle cx="600" cy="250" r="32" fill="#0f172a" stroke="#38bdf8" stroke-width="12" />
+  <circle cx="830" cy="360" r="40" fill="#0f172a" stroke="#38bdf8" stroke-width="14" />
+  <path d="M400 310L560 280" stroke="url(#line)" stroke-width="14" stroke-linecap="round" />
+  <path d="M640 280L790 350" stroke="url(#line)" stroke-width="14" stroke-linecap="round" />
+  <path d="M430 340L500 390" stroke="url(#line)" stroke-width="14" stroke-linecap="round" />
+  <text x="600" y="570" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="42">Network Security</text>
+</svg>

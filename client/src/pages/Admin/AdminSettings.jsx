@@ -49,8 +49,8 @@ const AdminSettings = () => {
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      addNotification('File Too Large', 'Avatar must be under 2MB.', 'warning');
+    if (file.size > 6 * 1024 * 1024) {
+      addNotification('File Too Large', 'Avatar must be under 6MB.', 'warning');
       return;
     }
 
@@ -102,7 +102,7 @@ const AdminSettings = () => {
 
   // AI State
   const [ai, setAi] = useState({
-    defaultModel: 'GPT-4o-mini',
+    defaultModel: 'openai/gpt-oss-120b:free',
     temperature: '0.2',
     systemInstruction: 'You are CyberTips AI, a highly advanced virtual cybersecurity expert and operations assistant. Provide comprehensive, accurate, and actionable recommendations on security issues, password policies, encryption, malware prevention, and corporate security guidelines. Format your output nicely using markdown.',
     tokenLimit: '1000'
@@ -240,7 +240,7 @@ const AdminSettings = () => {
                   </button>
                 </div>
               </div>
-              <p className="text-[11px] text-cyber-muted mt-2">JPG/PNG only. Max 2MB.</p>
+              <p className="text-[11px] text-cyber-muted mt-2">JPG/PNG only. Max 6MB.</p>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -397,7 +397,7 @@ const AdminSettings = () => {
                 onChange={(e) => setAi({ ...ai, defaultModel: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple"
               >
-                <option value="GPT-4o-mini">GPT-4o-mini (Vetted defaults)</option>
+                <option value="openai/gpt-oss-120b:free">OpenRouter openai/gpt-oss-120b:free</option>
                 <option value="Llama-3-8b">Llama-3-8b (Open Source local)</option>
                 <option value="Claude-3-Sonnet">Claude-3.5-Sonnet (Advanced audits)</option>
               </select>

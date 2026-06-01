@@ -76,8 +76,8 @@ const Settings = () => {
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      addNotification('File Too Large', 'Avatar must be under 2MB.', 'warning');
+    if (file.size > 6 * 1024 * 1024) {
+      addNotification('File Too Large', 'Avatar must be under 6MB.', 'warning');
       return;
     }
 
@@ -235,7 +235,7 @@ const Settings = () => {
                   </button>
                 </div>
               </div>
-              <p className="text-[11px] text-cyber-muted mt-2">JPG/PNG only. Max 2MB.</p>
+              <p className="text-[11px] text-cyber-muted mt-2">JPG/PNG only. Max 6MB.</p>
             </div>
 
             <div className="flex flex-col gap-1.5">
