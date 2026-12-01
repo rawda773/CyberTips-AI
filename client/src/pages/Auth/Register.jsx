@@ -69,7 +69,7 @@ const Register = () => {
           </h2>
           <p className="text-sm text-cyber-muted">Create your CyberTips AI account</p>
           
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form autoComplete="off" onSubmit={handleSubmit} className="flex flex-col gap-4">
             {/* Name Field */}
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-semibold text-cyber-muted uppercase tracking-wider">Full Name</label>
@@ -77,6 +77,8 @@ const Register = () => {
                 <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyber-muted w-4.5 h-4.5" />
                 <input
                   type="text"
+                  name="name"
+                  autoComplete="off"
                   required
                   placeholder="Jane Smith"
                   value={name}
@@ -93,6 +95,8 @@ const Register = () => {
                 <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyber-muted w-4.5 h-4.5" />
                 <input
                   type="email"
+                  name="email"
+                  autoComplete="off"
                   required
                   placeholder="jane.smith@company.com"
                   value={email}
@@ -109,6 +113,8 @@ const Register = () => {
                 <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyber-muted w-4.5 h-4.5" />
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  autoComplete="new-password"
                   required
                   placeholder="Min 8 characters"
                   value={password}
@@ -132,6 +138,8 @@ const Register = () => {
                 <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyber-muted w-4.5 h-4.5" />
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="confirmPassword"
+                  autoComplete="new-password"
                   required
                   placeholder="Repeat key"
                   value={confirmPassword}

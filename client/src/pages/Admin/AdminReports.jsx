@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiFileText, FiDownload, FiCheckCircle, FiShield, FiAlertOctagon } from 'react-icons/fi';
+import { FiFileText, FiDownload, FiCheckCircle, FiShield } from 'react-icons/fi';
 import Spinner from '../../components/Common/Spinner';
 import { useNotification } from '../../context/NotificationContext';
 

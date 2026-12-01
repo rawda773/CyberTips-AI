@@ -8,19 +8,36 @@ try {
 
 const apiKey = process.env.OPENROUTER_API_KEY;
 const defaultModel = process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free';
+const defaultTemperature = parseFloat(process.env.OPENROUTER_TEMPERATURE) || 0.4;
+const defaultMaxTokens = parseInt(process.env.OPENROUTER_MAX_TOKENS, 10) || 256;
+const defaultTimeout = parseInt(process.env.OPENROUTER_TIMEOUT_MS, 10) || 15000;
 const openrouter = (apiKey && OpenRouter) ? new OpenRouter({ apiKey }) : null;
 
-const getAIResponse = async (messages, model = defaultModel) => {
-  if (!apiKey || !openrouter) {
-    console.log('[AI API] No OPENROUTER_API_KEY set. Triggering local mock response generator.');
+const createOpenRouterClient = (key) => {
+  if (!OpenRouter || !key) return null;
+  return new OpenRouter({ apiKey: key });
+};
+
+const getAIResponse = async (messages, options = {}) => {
+  const model = options.model || defaultModel;
+  const temperature = Number(options.temperature ?? defaultTemperature);
+  const maxTokens = Number(options.maxTokens ?? defaultMaxTokens);
+  const timeout = Number(options.timeout ?? defaultTimeout);
+  const key = options.apiKey || apiKey;
+  const client = options.apiKey ? createOpenRouterClient(key) : openrouter;
+
+  if (!key || !client) {
+    console.log('[AI API] No OpenRouter API key configured or SDK unavailable. Falling back to simulator.');
     return simulateAIResponse(messages);
   }
 
   try {
-    const completion = await openrouter.chat.send({
+    const completion = await client.chat.send({
       model,
       messages,
-      temperature: 0.4,
+      temperature,
+      max_tokens: maxTokens,
+      timeout,
       stream: false
     });
 

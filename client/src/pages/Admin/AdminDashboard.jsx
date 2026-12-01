@@ -39,6 +39,7 @@ const AdminDashboard = () => {
   const [growthData, setGrowthData] = useState([]);
   const [modelDistribution, setModelDistribution] = useState([]);
   const [recentLogs, setRecentLogs] = useState([]);
+  const [recentContacts, setRecentContacts] = useState([]);
 
   const fetchAdminStats = async () => {
     try {
@@ -52,6 +53,11 @@ const AdminDashboard = () => {
       const logsRes = await adminService.getLogs();
       if (logsRes.success) {
         setRecentLogs(logsRes.logs.slice(0, 4));
+      }
+
+      const contactsRes = await adminService.getContactInquiries();
+      if (contactsRes.success) {
+        setRecentContacts(contactsRes.inquiries.slice(0, 4));
       }
     } catch (err) {
       console.error(err);
@@ -198,6 +204,37 @@ const AdminDashboard = () => {
             <FiAlertTriangle className="w-5 h-5" />
           </div>
         </div>
+      </div>
+
+      {/* Recent Contact Inquiries */}
+      <div className="glass-panel border-white/5 p-6 rounded-2xl shadow-xl">
+        <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-4">
+          <h3 className="text-xs font-bold tracking-wide uppercase text-white flex items-center gap-2">
+            <FiFileText className="text-cyber-purple" /> Recent Contact Inquiries
+          </h3>
+          <span className="text-xs text-cyber-muted font-mono">Latest from landing page</span>
+        </div>
+
+        {recentContacts.length === 0 ? (
+          <p className="text-sm text-cyber-muted">No new inquiries in the last 10 hours.</p>
+        ) : (
+          <div className="space-y-4">
+            {recentContacts.map((item) => (
+              <div key={item._id} className="p-4 rounded-2xl bg-cyber-bg/70 border border-white/5 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-white">{item.name}</p>
+                    <p className="text-xs text-cyber-muted">{item.email}</p>
+                  </div>
+                  <span className="text-[10px] uppercase tracking-[0.24em] text-cyber-purple font-semibold">
+                    {new Date(item.createdAt).toLocaleString()}
+                  </span>
+                </div>
+                <p className="mt-3 text-cyber-text break-words">{item.message}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Charts Grid */}

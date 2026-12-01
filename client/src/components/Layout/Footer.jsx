@@ -77,13 +77,8 @@ const Footer = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-cyber-muted">
-        <span>© {new Date().getFullYear()} CyberTips AI. All operations protected by AES-256 standard encryption.</span>
-        <div className="flex items-center gap-6">
-          <a href="#" className="hover:text-cyber-text transition-colors">Trust Center</a>
-          <a href="#" className="hover:text-cyber-text transition-colors">GDPR Compliance</a>
-          <a href="#" className="hover:text-cyber-text transition-colors">SOC2 Status</a>
-        </div>
+      <div className="max-w-7xl mx-auto px-6 border-t border-white/5 pt-8 flex flex-col items-center gap-4 text-xs text-cyber-muted">
+        <span className="text-center">© {new Date().getFullYear()} CyberTips AI.</span>
       </div>
     </footer>
   );

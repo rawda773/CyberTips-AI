@@ -1,17 +1,20 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiShield, FiCpu, FiAlertTriangle, FiBookOpen, FiActivity, FiGlobe, FiSend, FiArrowRight, FiInfo, FiSmartphone, FiTerminal } from 'react-icons/fi';
+import { FiShield, FiCpu, FiBookOpen, FiActivity, FiGlobe, FiSend, FiArrowRight, FiInfo, FiTerminal, FiAward, FiBookmark } from 'react-icons/fi';
 import Navbar from '../../components/Layout/Navbar';
 import Footer from '../../components/Layout/Footer';
+import contactService from '../../services/contact';
 import { useNotification } from '../../context/NotificationContext';
 
 const LandingPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { addNotification } = useNotification();
   const [activeTab, setActiveTab] = useState('password');
   const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
+  const [particles, setParticles] = useState([]);
 
   // Tip slider details
   const featureTips = {
@@ -32,18 +35,51 @@ const LandingPage = () => {
     }
   };
 
-  const handleContactSubmit = (e) => {
+  const handleContactSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    setTimeout(() => {
-      addNotification('Signal Broadcasted', 'Your inquiry has been encrypted and sent to security staff.', 'success');
-      setContactForm({ name: '', email: '', message: '' });
+
+    try {
+      const response = await contactService.submitInquiry(contactForm);
+      if (response.success) {
+        addNotification('Signal Broadcasted', 'Your inquiry has been queued for admin review.', 'success');
+        setContactForm({ name: '', email: '', message: '' });
+      } else {
+        addNotification('Broadcast Failed', response.message || 'Unable to send your inquiry.', 'danger');
+      }
+    } catch (error) {
+      console.error('Contact submit error:', error);
+      addNotification('Broadcast Failed', 'Unable to send your inquiry at this time.', 'danger');
+    } finally {
       setSubmitting(false);
-    }, 1200);
+    }
   };
 
   // Particle density & speed tuning
   const PARTICLE_COUNT = 22; // adjust this number to increase/decrease particles
+
+  useEffect(() => {
+    const generated = Array.from({ length: PARTICLE_COUNT }).map((_, i) => {
+      const cls = `${Math.random() > 0.6 ? 'purple' : 'blue'} ${i % 3 === 0 ? 'big' : i % 2 === 0 ? 'med' : 'small'} ${Math.random() > 0.5 ? 'float-fast' : 'float-slow'}`;
+      return {
+        cls,
+        left: `${Math.random() * 100}%`,
+        top: `${Math.random() * 100}%`,
+        opacity: 0.3 + Math.random() * 0.6
+      };
+    });
+    const t = setTimeout(() => setParticles(generated), 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (!location.state?.scrollTo) return;
+    const sectionId = location.state.scrollTo;
+    const element = document.getElementById(sectionId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [location.state]);
 
   return (
     <div className="landing-animated bg-cyber-bg text-cyber-text min-h-screen relative font-sans">
@@ -64,11 +100,12 @@ const LandingPage = () => {
           <div className="landing-orb purple slow" />
         </div>
         <div className="landing-particles" aria-hidden="true">
-          {Array.from({ length: PARTICLE_COUNT }).map((_, i) => (
+          {/* Particles generated once on mount to keep render pure */}
+          {particles.map((p, i) => (
             <span
               key={i}
-              className={`particle ${Math.random() > 0.6 ? 'purple' : 'blue'} ${i % 3 === 0 ? 'big' : i % 2 === 0 ? 'med' : 'small'} ${Math.random() > 0.5 ? 'float-fast' : 'float-slow'}`}
-              style={{ left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%`, opacity: 0.3 + Math.random() * 0.6 }}
+              className={`particle ${p.cls}`}
+              style={{ left: p.left, top: p.top, opacity: p.opacity }}
             />
           ))}
         </div>
@@ -355,32 +392,49 @@ const LandingPage = () => {
             viewport={{ once: true }}
             className="relative flex justify-center py-10"
           >
-            {/* Radial glow background */}
             <div className="absolute w-72 h-72 rounded-full bg-cyber-purple/10 blur-[80px] pointer-events-none" />
-            
-            <div className="glass-panel border-white/5 rounded-2xl p-6 shadow-2xl text-left max-w-sm font-mono border-cyber-purple/20">
-              <h4 className="text-xs font-bold text-cyber-purple uppercase tracking-widest mb-3 flex items-center gap-1.5">
-                <FiInfo /> System Specs
+
+            <div className="glass-panel border-white/5 rounded-2xl p-6 shadow-2xl text-left max-w-sm border-cyber-purple/20">
+              <h4 className="text-xs font-bold text-cyber-purple uppercase tracking-widest mb-3 flex items-center gap-2">
+                ABOUT CYBERTIPS AI
               </h4>
-              <ul className="text-[10px] text-cyber-muted flex flex-col gap-2">
-                <li><span className="text-white">OS:</span> CyberTips-AI Core v4.0</li>
-                <li><span className="text-white">Core Engine:</span> OpenRouter Integration</li>
-                <li><span className="text-white">Security Specs:</span> AES-256 / SHA-256</li>
-                <li><span className="text-white">Response Delay:</span> &lt;1.50s (Standard API)</li>
-                <li><span className="text-white">Status:</span> Operational</li>
-              </ul>
+              <h3 className="text-lg font-bold text-white">Empowering Smarter Cybersecurity Decisions</h3>
+              <p className="text-sm text-cyber-muted mt-3 leading-relaxed">
+                CyberTips AI is an intelligent cybersecurity platform designed to help users stay informed, protected, and prepared against evolving digital threats.
+              </p>
+
+              <p className="text-sm text-cyber-muted mt-3 leading-relaxed">
+                By combining AI-powered guidance, real-time security news, practical cybersecurity tips, and interactive threat analysis, CyberTips AI transforms complex security information into clear, actionable insights.
+              </p>
             </div>
           </motion.div>
 
-          <div className="flex flex-col gap-5 text-left">
-            <span className="text-cyber-blue font-bold text-xs uppercase tracking-widest">The Core Mission</span>
-            <h2 className="text-3xl md:text-4xl font-bold text-white m-0">Securing Enterprise Boundaries</h2>
+          <div className="flex flex-col gap-6 text-left">
             <p className="text-sm text-cyber-muted leading-relaxed">
-              CyberTips AI is engineered to bridge the gap between technical threat telemetry and corporate policy implementation. We supply tools to automate learning and recommendations.
+              Whether users are learning security best practices, monitoring emerging threats, researching vulnerabilities, or seeking expert cybersecurity recommendations, CyberTips AI provides a centralized and intelligent security experience.
             </p>
-            <p className="text-sm text-cyber-muted leading-relaxed">
-              We leverage modern language models to translate complex CVE releases and hacker advisories into digestible, actionable rules.
-            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="glass-panel border-white/5 p-5 rounded-2xl shadow-md">
+                <h4 className="text-xs font-bold text-cyber-blue uppercase tracking-widest mb-3">Feature Highlights</h4>
+                <ul className="text-sm text-cyber-muted flex flex-col gap-2 list-inside">
+                  <li className="flex items-center gap-3"><FiAward className="w-4 h-4 text-cyber-purple" /> AI-Powered Cybersecurity Assistant</li>
+                  <li className="flex items-center gap-3"><FiGlobe className="w-4 h-4 text-cyber-blue" /> Real-Time Threat Intelligence & News</li>
+                  <li className="flex items-center gap-3"><FiBookOpen className="w-4 h-4 text-cyber-blue" /> Practical Security Tips & Awareness</li>
+                  <li className="flex items-center gap-3"><FiShield className="w-4 h-4 text-cyber-purple" /> Vulnerability & Risk Insights</li>
+                </ul>
+              </div>
+
+              <div className="glass-panel border-white/5 p-5 rounded-2xl shadow-md">
+                <h4 className="text-xs font-bold text-cyber-blue uppercase tracking-widest mb-3">More Capabilities</h4>
+                <ul className="text-sm text-cyber-muted flex flex-col gap-2 list-inside">
+                  <li className="flex items-center gap-3"><FiBookmark className="w-4 h-4 text-cyber-purple" /> Bookmark & Knowledge Management</li>
+                  <li className="flex items-center gap-3"><FiCpu className="w-4 h-4 text-cyber-blue" /> Secure User Experience</li>
+                </ul>
+              </div>
+            </div>
+
+            <p className="text-xs text-cyber-muted mt-2">The design remains modern, professional, and consistent with the CyberTips dark cybersecurity theme.</p>
           </div>
         </div>
       </section>

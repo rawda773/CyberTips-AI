@@ -21,6 +21,52 @@ const BookmarkSchema = new mongoose.Schema({
     ref: 'News',
     default: null,
   },
+  metadata: {
+    title: {
+      type: String,
+      default: ''
+    },
+    description: {
+      type: String,
+      default: ''
+    },
+    category: {
+      type: String,
+      default: ''
+    },
+    url: {
+      type: String,
+      default: ''
+    },
+    summary: {
+      type: String,
+      default: ''
+    },
+    source: {
+      type: String,
+      default: ''
+    },
+    by: {
+      type: String,
+      default: ''
+    },
+    score: {
+      type: Number,
+      default: 0
+    },
+    time: {
+      type: Number,
+      default: 0
+    },
+    thumbnail: {
+      type: String,
+      default: ''
+    }
+  },
+  bookmarkedAt: {
+    type: Date,
+    default: Date.now,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

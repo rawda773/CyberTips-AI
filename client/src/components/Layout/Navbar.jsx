@@ -27,9 +27,12 @@ const Navbar = () => {
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
-      loadNotifications();
-    }
+    const t = setTimeout(() => {
+      if (isAuthenticated) {
+        loadNotifications();
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, [isAuthenticated]);
 
   useEffect(() => {
@@ -145,9 +148,9 @@ const Navbar = () => {
                 </button>
                 {showProfile && (
                   <div className="absolute right-0 mt-2 w-44 bg-cyber-bg border border-white/5 rounded-xl shadow-lg p-2 z-50">
-                    <Link to="/profile" className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">My Profile</Link>
-                    <Link to="/settings" className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">Settings</Link>
-                    <Link to="/bookmarks" className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">Bookmarks</Link>
+                    <Link to={`${dashboardRoute}/settings`} className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">My Profile</Link>
+                    <Link to={`${dashboardRoute}/settings`} className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">Settings</Link>
+                    <Link to={`${dashboardRoute}/bookmarks`} className="block px-3 py-2 text-sm text-cyber-text hover:bg-white/3 rounded">Bookmarks</Link>
                     <button onClick={() => { logout(); navigate('/'); }} className="w-full text-left px-3 py-2 text-sm text-cyber-danger hover:bg-white/3 rounded">Logout</button>
                   </div>
                 )}

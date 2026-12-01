@@ -422,6 +422,8 @@ const adminService = {
             ipAddress: '198.51.100.42',
             details: 'Incorrect OTP code. Attempt 1',
             status: 'failed',
+            alertStatus: 'active',
+            alertSeverity: 'Critical',
             timestamp: new Date().toISOString()
           },
           {
@@ -431,10 +433,97 @@ const adminService = {
             ipAddress: '198.51.100.42',
             details: 'User not found',
             status: 'failed',
+            alertStatus: 'active',
+            alertSeverity: 'Critical',
             timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString()
           }
         ]
       };
+    }
+  },
+
+  async createSecurityAlert(payload) {
+    try {
+      const response = await api.post('/admin/security/alerts', payload);
+      return response.data;
+    } catch (error) {
+      console.warn('Create Security Alert API failed, using fallback.');
+      return { success: true, alert: null };
+    }
+  },
+
+  async getContactInquiries() {
+    try {
+      const response = await api.get('/admin/contacts');
+      return response.data;
+    } catch (error) {
+      console.warn('Get Contact Inquiries API failed, using fallback.');
+      return {
+        success: true,
+        inquiries: []
+      };
+    }
+  },
+
+  async updateSecurityAlert(alertId, updates) {
+    try {
+      const response = await api.put(`/admin/security/alerts/${alertId}`, updates);
+      return response.data;
+    } catch (error) {
+      console.warn('Update Security Alert API failed, using fallback.');
+      return { success: true, alert: null };
+    }
+  },
+
+  async deleteSecurityAlert(alertId) {
+    try {
+      const response = await api.delete(`/admin/security/alerts/${alertId}`);
+      return response.data;
+    } catch (error) {
+      console.warn('Delete Security Alert API failed, using fallback.');
+      return { success: true };
+    }
+  },
+
+  async getAISettings() {
+    try {
+      const response = await api.get('/admin/ai-settings');
+      return response.data;
+    } catch (error) {
+      console.warn('Get AI Settings API failed, using fallback.');
+      return {
+        success: true,
+        settings: {
+          model: 'openai/gpt-oss-120b:free',
+          temperature: 0.2,
+          systemInstruction: 'You are CyberTips AI, a highly advanced virtual cybersecurity expert and operations assistant. Provide comprehensive, accurate, and actionable recommendations on security issues, password policies, encryption, malware prevention, and corporate security guidelines. Format your output nicely using markdown.',
+          maxTokens: 256,
+          timeout: 15000,
+          rateLimitPerMinute: 30,
+          enabled: true,
+          apiKeyConfigured: false
+        }
+      };
+    }
+  },
+
+  async updateAISettings(settings) {
+    try {
+      const response = await api.post('/admin/ai-settings', settings);
+      return response.data;
+    } catch (error) {
+      console.warn('Update AI Settings API failed, using fallback.');
+      return { success: true, message: 'AI settings saved (Simulated).' };
+    }
+  },
+
+  async testAIConnection() {
+    try {
+      const response = await api.post('/admin/ai-settings/test');
+      return response.data;
+    } catch (error) {
+      console.warn('Test AI Connection API failed, using fallback.');
+      return { success: false, message: error.response?.data?.message || error.message || 'Connection test failed' };
     }
   }
 };

@@ -143,7 +143,13 @@ const newsService = {
       const bookmarkedIds = JSON.parse(localStorage.getItem('sim_bookmarked_news_ids') || '[]');
       const localNews = JSON.parse(localStorage.getItem('sim_news') || '[]');
       
-      const news = localNews.filter(n => bookmarkedIds.includes(n._id));
+      const news = localNews
+        .filter(n => bookmarkedIds.includes(n._id))
+        .map(n => ({
+          ...n,
+          type: 'news',
+          bookmarkedAt: new Date().toISOString()
+        }));
       return { success: true, news };
     }
   }

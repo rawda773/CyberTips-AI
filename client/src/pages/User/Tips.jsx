@@ -1,27 +1,33 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
-import { FiBookmark, FiTrash2, FiShield, FiLock, FiAlertTriangle, FiZap } from 'react-icons/fi';
+import { FiBookmark, FiTrash2, FiShield, FiLock, FiAlertTriangle, FiZap, FiShare2, FiCpu } from 'react-icons/fi';
 import tipsService from '../../services/tips';
 import Spinner from '../../components/Common/Spinner';
 import { useNotification } from '../../context/NotificationContext';
 import { getTipImage } from '../../utils/tipImageMapper';
 
 const categoryTabs = [
-  { label: 'Password', slug: 'password' },
-  { label: 'Phishing', slug: 'phishing' },
-  { label: 'Privacy', slug: 'privacy' },
-  { label: 'Malware', slug: 'malware' },
-  { label: 'Safe Browsing', slug: 'safe-browsing' },
-  { label: 'Device Security', slug: 'device-security' },
+  { label: 'All', slug: 'all', aliases: [] },
+  { label: 'Phishing Awareness', slug: 'phishing-awareness', aliases: ['Phishing Awareness', 'Phishing'] },
+  { label: 'Password Security', slug: 'password-security', aliases: ['Password Security', 'Password'] },
+  { label: 'Social Engineering', slug: 'social-engineering', aliases: ['Social Engineering'] },
+  { label: 'Malware Protection', slug: 'malware-protection', aliases: ['Malware Protection', 'Malware'] },
+  { label: 'Safe Browsing', slug: 'safe-browsing', aliases: ['Safe Browsing'] },
+  { label: 'Email Security', slug: 'email-security', aliases: ['Email Security', 'Email'] }
 ];
 
 const iconMap = {
-  Password: <FiLock className="w-5 h-5" />,
-  Phishing: <FiAlertTriangle className="w-5 h-5" />,
-  Privacy: <FiShield className="w-5 h-5" />,
-  Malware: <FiAlertTriangle className="w-5 h-5" />,
+  'Password Security': <FiLock className="w-5 h-5" />,
+  'Phishing Awareness': <FiAlertTriangle className="w-5 h-5" />,
+  'Social Engineering': <FiAlertTriangle className="w-5 h-5" />,
+  'Malware Protection': <FiAlertTriangle className="w-5 h-5" />,
   'Safe Browsing': <FiShield className="w-5 h-5" />,
-  'Device Security': <FiLock className="w-5 h-5" />,
+  'Mobile Security': <FiCpu className="w-5 h-5" />,
+  'Data Privacy': <FiShield className="w-5 h-5" />,
+  'Network Security': <FiLock className="w-5 h-5" />,
+  'Cloud Security': <FiCpu className="w-5 h-5" />,
+  'Incident Response': <FiAlertTriangle className="w-5 h-5" />,
+  'Device Security': <FiLock className="w-5 h-5" />
 };
 
 const Tips = () => {
@@ -31,19 +37,32 @@ const Tips = () => {
   const [bookmarkedIds, setBookmarkedIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [seeded, setSeeded] = useState(false);
+  const [now, setNow] = useState(null);
 
   const activeTab = categoryTabs.find((tab) => tab.slug === categoryParam) || categoryTabs[0];
   const activeCategory = activeTab.label;
 
   if (categoryParam && !categoryTabs.some((tab) => tab.slug === categoryParam)) {
-    return <Navigate to="/dashboard/tips/password" replace />;
+    return <Navigate to="/dashboard/tips/all" replace />;
   }
 
-  const fetchTipsData = async () => {
+  const fetchTipsData = async (attemptSeed = false) => {
+    setLoading(true);
     try {
       const data = await tipsService.getTips();
       if (data.success) {
         setTips(data.tips);
+
+        if (!attemptSeed && Array.isArray(data.tips) && data.tips.length === 0) {
+          const seedResponse = await tipsService.seedTips(activeCategory);
+          if (seedResponse.success && seedResponse.seeded) {
+            setSeeded(true);
+            return fetchTipsData(true);
+          }
+        }
       }
 
       const bookmarked = await tipsService.getBookmarkedTips();
@@ -59,21 +78,46 @@ const Tips = () => {
   };
 
   useEffect(() => {
-    fetchTipsData();
+    const t = setTimeout(() => fetchTipsData(), 0);
+    return () => clearTimeout(t);
+  }, [activeCategory]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setNow(Date.now()), 0);
+    return () => clearTimeout(t);
   }, []);
 
-  const filteredTips = tips.filter((tip) => tip.category === activeCategory);
+  const filteredTips = tips
+    .filter((tip) => {
+      const aliases = activeTab.aliases || [activeCategory];
+      const matchesCategory = activeCategory === 'All' || aliases.includes(tip.category);
+      const matchesSearch = searchTerm
+        ? `${tip.title} ${tip.description} ${tip.category}`.toLowerCase().includes(searchTerm.toLowerCase())
+        : true;
+      return matchesCategory && matchesSearch;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.createdAt) - new Date(b.createdAt);
+      }
+      if (sortBy === 'title') {
+        return a.title.localeCompare(b.title);
+      }
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
 
   const handleGenerate = async () => {
     setGenerating(true);
     try {
       const data = await tipsService.generateTip(activeCategory);
       if (data.success) {
-        addNotification('Tip Compiled', `AI generated a new tip in category: ${activeCategory}`, 'success');
+        addNotification('Tip generated successfully.', 'AI-generated cybersecurity guidance added to the top of the list.', 'success');
         setTips(prev => [data.tip, ...prev]);
+      } else {
+        addNotification('Failed to generate tip. Please try again.', data.message || 'AI service returned an error.', 'danger');
       }
     } catch (err) {
-      addNotification('API Error', err.message || 'Failed to generate cybersecurity tip.', 'danger');
+      addNotification('Failed to generate tip. Please try again.', err.message || 'AI request failed.', 'danger');
     } finally {
       setGenerating(false);
     }
@@ -92,6 +136,26 @@ const Tips = () => {
       }
     } catch (err) {
       addNotification('Error', err.message, 'danger');
+    }
+  };
+
+  const handleShareTip = async (tip) => {
+    const shareText = `${tip.title}\n\n${tip.description}\n\nCategory: ${tip.category}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: tip.title,
+          text: shareText,
+          url: window.location.href
+        });
+        addNotification('Tip shared successfully.', 'You can now paste it into your preferred app.', 'success');
+      } else {
+        await navigator.clipboard.writeText(shareText);
+        addNotification('Tip copied to clipboard.', 'Paste it to share the AI-generated tip.', 'success');
+      }
+    } catch (shareError) {
+      addNotification('Share failed.', 'Unable to share tip from this browser.', 'danger');
     }
   };
 
@@ -118,14 +182,56 @@ const Tips = () => {
           <p className="text-sm text-cyber-muted mt-1">Generate real-time security tips and save the ones you want to keep.</p>
         </div>
 
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all border border-cyber-blue/20 bg-cyber-blue/10 text-white shadow-[0_0_30px_-14px_rgba(56,189,248,0.8)] hover:bg-cyber-blue/20 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <span>⚡</span>
-          <span>Generate Tip</span>
-        </button>
+        <div className="flex flex-col gap-2 items-start">
+          <button
+            onClick={handleGenerate}
+            disabled={generating}
+            className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all border border-cyber-blue/20 bg-cyber-blue/10 text-white shadow-[0_0_30px_-14px_rgba(56,189,248,0.8)] hover:bg-cyber-blue/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {generating ? (
+              <>
+                <Spinner size="sm" color="white" />
+                <span>Generating cybersecurity tip...</span>
+              </>
+            ) : (
+              <>
+                <span>⚡</span>
+                <span>Generate Tip</span>
+              </>
+            )}
+          </button>
+          {generating && (
+            <p className="text-xs text-cyber-muted">Generating cybersecurity tip...</p>
+          )}
+        </div>
+      </div>
+
+      <div className="glass-panel border-white/5 p-5 rounded-3xl shadow-xl">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={`Search ${activeCategory} tips...`}
+              className="w-full md:w-72 px-4 py-3 rounded-3xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple"
+            />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="w-full md:w-52 px-4 py-3 rounded-3xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="title">Title A→Z</option>
+            </select>
+          </div>
+
+          <div className="text-right text-xs text-cyber-muted">
+            <p>{filteredTips.length} tip{filteredTips.length === 1 ? '' : 's'} shown</p>
+            <p>{seeded ? 'AI knowledge center refreshed.' : 'Choose a category to explore focused guidance.'}</p>
+          </div>
+        </div>
       </div>
 
       <div className="glass-panel border-white/5 p-5 rounded-3xl shadow-xl">
@@ -202,6 +308,13 @@ const Tips = () => {
                       >
                         <FiBookmark className="w-4 h-4" />
                       </button>
+                      <button
+                        onClick={() => handleShareTip(tip)}
+                        className="inline-flex items-center justify-center rounded-full p-2 bg-white/5 text-cyber-muted hover:bg-white/10 hover:text-cyber-text transition-colors"
+                        title="Share tip"
+                      >
+                        <FiShare2 className="w-4 h-4" />
+                      </button>
                       {!tip.isSystem && (
                         <button
                           onClick={() => handleDeleteTip(tip._id)}
@@ -218,7 +331,7 @@ const Tips = () => {
 
                   <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-cyber-muted font-mono">
                     <span>{tip.isSystem ? 'System tip' : 'Generated tip'}</span>
-                    <span>{new Date(tip.createdAt || Date.now()).toLocaleDateString()}</span>
+                    <span>{tip.createdAt ? new Date(tip.createdAt).toLocaleString() : (now ? new Date(now).toLocaleString() : '')}</span>
                   </div>
                 </div>
               </article>

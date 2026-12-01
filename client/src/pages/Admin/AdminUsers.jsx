@@ -49,10 +49,13 @@ const AdminUsers = () => {
   };
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const query = params.get('search') || '';
-    setSearchVal(query);
-    fetchUsers(query);
+    const t = setTimeout(() => {
+      const params = new URLSearchParams(location.search);
+      const query = params.get('search') || '';
+      setSearchVal(query);
+      fetchUsers(query);
+    }, 0);
+    return () => clearTimeout(t);
   }, [location.search]);
 
   const handleSearchSubmit = (e) => {

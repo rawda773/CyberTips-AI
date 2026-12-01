@@ -7,6 +7,33 @@ const { aiLimiter } = require('../middleware/rateLimit');
 
 const SYSTEM_AI_INSTRUCTION = `You are CyberTips AI, a professional cybersecurity consultant and virtual operations center assistant. Read the user's question carefully and answer it directly. Explain the topic clearly, provide specific recommendations, and use practical examples when appropriate. Avoid generic template sections, filler phrases, or broad advice that does not directly address the question. If the question lacks necessary detail, ask a concise clarifying question.`;
 
+// Helper: Generate a title from the first user message
+const generateTitleFromMessage = (message) => {
+  // Remove common question words and clean up the message
+  const cleaned = message
+    .replace(/^(how|what|where|when|why|can|should|do|does|is|are|will|would|could|might)\s+/i, '')
+    .replace(/\?$/g, '')
+    .replace(/[^\w\s-]/g, '')
+    .trim();
+
+  // Take first 30-40 characters or until natural word boundary
+  let title = cleaned.substring(0, 40);
+  
+  // Trim to last complete word
+  const lastSpace = title.lastIndexOf(' ');
+  if (lastSpace > 10) {
+    title = title.substring(0, lastSpace);
+  }
+  
+  // Capitalize first letter and each word
+  title = title
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  
+  return title || 'New Chat';
+};
+
 const router = express.Router();
 
 router.use(protect);
@@ -24,6 +51,7 @@ router.get('/history', async (req, res) => {
           _id: '$chatId',
           chatTitle: { $first: '$chatTitle' },
           lastUpdated: { $first: '$timestamp' },
+          lastMessage: { $first: '$content' },
           messageCount: { $sum: 1 }
         }
       },
@@ -63,11 +91,17 @@ router.post('/message', aiLimiter, async (req, res) => {
   }
 
   try {
+    // Auto-generate title from first message if using default "New Chat"
+    let finalTitle = chatTitle === 'New Chat' ? generateTitleFromMessage(message) : chatTitle;
+    if (!finalTitle || finalTitle === 'New Chat') {
+      finalTitle = 'New Chat';
+    }
+    
     // 1. Save user's message
     const userMsg = await Message.create({
       userId: req.user._id,
       chatId,
-      chatTitle: chatTitle || 'New Chat',
+      chatTitle: finalTitle,
       role: 'user',
       content: message
     });
@@ -93,7 +127,7 @@ router.post('/message', aiLimiter, async (req, res) => {
     const assistantMsg = await Message.create({
       userId: req.user._id,
       chatId,
-      chatTitle: chatTitle || 'New Chat',
+      chatTitle: finalTitle,
       role: 'assistant',
       content: aiResult.content,
       tokensUsed: aiResult.tokensUsed,
@@ -119,6 +153,27 @@ router.post('/message', aiLimiter, async (req, res) => {
   } catch (error) {
     console.error('Chat message processing error:', error);
     res.status(500).json({ success: false, message: 'Server error processing AI message' });
+  }
+});
+
+// @route   POST /api/chatbot/history/:chatId/rename
+// @desc    Rename a chat thread
+router.post('/history/:chatId/rename', async (req, res) => {
+  const { chatTitle } = req.body;
+  if (!chatTitle) {
+    return res.status(400).json({ success: false, message: 'chatTitle is required' });
+  }
+
+  try {
+    await Message.updateMany(
+      { userId: req.user._id, chatId: req.params.chatId },
+      { $set: { chatTitle } }
+    );
+
+    res.json({ success: true, message: 'Chat title updated successfully' });
+  } catch (error) {
+    console.error('Rename chat thread error:', error);
+    res.status(500).json({ success: false, message: 'Server error renaming chat thread' });
   }
 });
 

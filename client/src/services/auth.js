@@ -12,6 +12,12 @@ const authService = {
     return response.data;
   },
 
+  async adminLogin(email, password) {
+    const normalizedEmail = email?.toString().trim().toLowerCase();
+    const response = await api.post('/auth/admin-login', { email: normalizedEmail, password });
+    return response.data;
+  },
+
   async verifyOtp(otpCode) {
     const response = await api.post('/auth/verify-otp', { otpCode });
     return response.data;

@@ -111,12 +111,10 @@ router.post('/register', authLimiter, registerValidation, async (req, res) => {
 // @route   POST /api/auth/login
 // @desc    Log in user, initiates 2FA OTP
 router.post('/login', authLimiter, loginValidation, async (req, res) => {
-  console.log('[AUTH DEBUG] POST /api/auth/login request body:', req.body);
   const { email, password } = req.body;
   const normalizedEmail = normalizeEmail(email);
 
   try {
-    
     const user = await User.findOne({ email: normalizedEmail }).select('+password');
     
     if (!user) {
@@ -128,7 +126,6 @@ router.post('/login', authLimiter, loginValidation, async (req, res) => {
         details: 'User not found',
         status: 'failed'
       });
-      console.log('[AUTH DEBUG] Login failed - user not found for email:', normalizedEmail);
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 
@@ -163,14 +160,6 @@ router.post('/login', authLimiter, loginValidation, async (req, res) => {
 
     const otp = generateOTP();
 
-    console.log('====================');
-    console.log('OTP GENERATED');
-    console.log('Email:', user.email);
-    console.log('Role:', user.role);
-    console.log('OTP:', otp);
-    console.log('====================');
-
-    // Use targeted update to avoid triggering full-document validation/hooks
     await User.updateOne({ _id: user._id }, {
       $set: {
         otpCode: otp,
@@ -179,23 +168,12 @@ router.post('/login', authLimiter, loginValidation, async (req, res) => {
       }
     });
 
-    const updatedUser = await User.findById(user._id).select('+otpCode otpExpires');
-    if (updatedUser) {
-      console.log('Stored OTP:', updatedUser.otpCode);
-      console.log('OTP Expiry:', updatedUser.otpExpires);
-    }
-
-    console.log('Sending OTP email to:', user.email);
-    const emailResult = await sendEmail({
+    await sendEmail({
       to: user.email,
       subject: 'CyberTips AI - One-Time Verification Code',
       text: `Your login verification code is: ${otp}. It will expire in 5 minutes.`,
       html: `<h3>Login Authentication</h3><p>A login request was made for your CyberTips AI account.</p><p>Your verification code is: <strong>${otp}</strong></p><p>This code will expire in 5 minutes.</p>`
     });
-    console.log('OTP email sent successfully');
-    if (emailResult && emailResult.error) {
-      console.error('EMAIL ERROR:', emailResult);
-    }
 
     await SecurityLog.create({
       eventType: 'login_initiated',
@@ -218,6 +196,97 @@ router.post('/login', authLimiter, loginValidation, async (req, res) => {
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ success: false, message: 'Server error during login' });
+  }
+});
+
+// @route   POST /api/auth/admin-login
+// @desc    Log in admin user, initiates 2FA OTP
+router.post('/admin-login', authLimiter, loginValidation, async (req, res) => {
+  const { email, password } = req.body;
+  const normalizedEmail = normalizeEmail(email);
+
+  try {
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
+    
+    if (!user || user.role !== 'admin') {
+      await SecurityLog.create({
+        eventType: 'login_failed',
+        email: normalizedEmail,
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+        details: 'Admin login unauthorized',
+        status: 'failed'
+      });
+      return res.status(401).json({ success: false, message: 'Invalid admin credentials' });
+    }
+
+    if (user.status === 'suspended') {
+      await SecurityLog.create({
+        eventType: 'login_failed',
+        userId: user._id,
+        email: user.email,
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+        details: 'Admin account suspended access attempt',
+        status: 'failed'
+      });
+      return res.status(403).json({ success: false, message: 'Your account is suspended. Please contact administrator.' });
+    }
+
+    const isMatch = await user.comparePassword(password);
+    
+    if (!isMatch) {
+      await SecurityLog.create({
+        eventType: 'login_failed',
+        userId: user._id,
+        email: user.email,
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+        details: 'Incorrect admin password',
+        status: 'failed'
+      });
+      
+      return res.status(401).json({ success: false, message: 'Invalid admin credentials' });
+    }
+
+    const otp = generateOTP();
+
+    await User.updateOne({ _id: user._id }, {
+      $set: {
+        otpCode: otp,
+        otpExpires: new Date(Date.now() + 5 * 60 * 1000), // 5 mins
+        otpAttempts: 0
+      }
+    });
+
+    await sendEmail({
+      to: user.email,
+      subject: 'CyberTips AI - Admin Verification Code',
+      text: `Your admin login verification code is: ${otp}. It will expire in 5 minutes.`,
+      html: `<h3>Admin Login Authentication</h3><p>A login request was made for your CyberTips AI admin account.</p><p>Your verification code is: <strong>${otp}</strong></p><p>This code will expire in 5 minutes.</p>`
+    });
+
+    await SecurityLog.create({
+      eventType: 'login_initiated',
+      userId: user._id,
+      email: user.email,
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+      details: '2FA OTP sent for admin login validation',
+      status: 'success'
+    });
+
+    const tempToken = signTempToken(user._id);
+
+    res.json({
+      success: true,
+      message: 'Admin credentials valid. Verification code sent.',
+      token: tempToken,
+      email: user.email
+    });
+  } catch (error) {
+    console.error('Admin login error:', error);
+    res.status(500).json({ success: false, message: 'Server error during admin login' });
   }
 });
 

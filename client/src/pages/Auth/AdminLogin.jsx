@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FiMail, FiLock, FiEye, FiEyeOff, FiSliders, FiArrowLeft, FiAlertTriangle } from 'react-icons/fi';
+import { FiMail, FiLock, FiEye, FiEyeOff, FiSliders, FiAlertTriangle } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 
 const AdminLogin = () => {
-  const { login, isAuthenticated, user, loading: authLoading } = useAuth();
+  const { adminLogin, isAuthenticated, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -35,7 +35,7 @@ const AdminLogin = () => {
 
     setLoading(true);
     try {
-      const res = await login(email, password);
+      const res = await adminLogin(email, password);
       if (res.success) {
         // Clear form and redirect to MFA
         setEmail('');
@@ -60,14 +60,7 @@ const AdminLogin = () => {
       <div className="w-full max-w-md relative z-10">
         
         {/* Go Back button */}
-        <Link
-          to="/login"
-          className="inline-flex items-center gap-2 text-xs text-cyber-muted hover:text-cyber-text transition-colors mb-6 uppercase tracking-wider font-semibold"
-        >
-          <FiArrowLeft className="w-4 h-4" /> User Portal
-        </Link>
-
-        {/* Logo/Brand */}
+          {/* Logo/Brand */}
         <div className="flex flex-col items-center gap-2 mb-8">
           <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyber-danger to-cyber-purple flex items-center justify-center shadow-lg shadow-cyber-purple/20 border border-cyber-purple/30">
             <FiSliders className="w-6 h-6 text-white" />

@@ -5,8 +5,19 @@ const defaultTipImage = '/images/tips/default-tip.svg';
 
 const categoryImageMap = {
   'Password Security': '/images/tips/password-security.svg',
-  'Phishing': '/images/tips/phishing.svg',
+  'Phishing Awareness': '/images/tips/phishing.svg',
+  'Social Engineering': '/images/tips/phishing.svg',
+  'Malware Protection': '/images/tips/malware.svg',
+  'Safe Browsing': '/images/tips/web-security.svg',
+  'Mobile Security': '/images/tips/cloud-security.svg',
+  'Data Privacy': '/images/tips/data-breach.svg',
   'Network Security': '/images/tips/network-security.svg',
+  'Cloud Security': '/images/tips/cloud-security.svg',
+  'Incident Response': '/images/tips/data-breach.svg',
+  'Device Security': '/images/tips/malware.svg',
+  'Phishing': '/images/tips/phishing.svg',
+  'Password': '/images/tips/password-security.svg',
+  'Privacy': '/images/tips/data-breach.svg',
   'Malware': '/images/tips/malware.svg',
   'Ransomware': '/images/tips/ransomware.svg',
   'Two-Factor Authentication': '/images/tips/two-factor-authentication.svg',
@@ -17,12 +28,10 @@ const categoryImageMap = {
   'Account Security': '/images/tips/password-security.svg',
   'Application Security': '/images/tips/network-security.svg',
   'Endpoint Security': '/images/tips/malware.svg',
-  'Mobile Security': '/images/tips/cloud-security.svg',
   'VPN': '/images/tips/network-security.svg',
   'Encryption': '/images/tips/password-security.svg',
   'Authentication': '/images/tips/two-factor-authentication.svg',
   'Access Control': '/images/tips/password-security.svg',
-  'Incident Response': '/images/tips/data-breach.svg',
   'Security Awareness': '/images/tips/default-tip.svg',
 };
 

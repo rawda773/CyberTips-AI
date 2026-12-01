@@ -149,16 +149,6 @@ const Login = () => {
             </Link>
           </div>
         </div>
-
-        {/* Alternate log-in path for administrator */}
-        <div className="text-center mt-8">
-          <Link
-            to="/admin-login"
-            className="text-xs text-cyber-muted hover:text-cyber-purple transition-colors font-semibold tracking-wider uppercase border border-white/10 px-4 py-2 rounded-xl hover:bg-white/5"
-          >
-            Switch to Admin Terminal
-          </Link>
-        </div>
       </div>
     </div>
   );

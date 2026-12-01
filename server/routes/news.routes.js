@@ -64,7 +64,19 @@ router.post('/bookmarks/toggle/:id', async (req, res) => {
       await Bookmark.create({
         userId: req.user._id,
         type: 'news',
-        newsId: newsItem._id
+        newsId: newsItem._id,
+        metadata: {
+          title: newsItem.title,
+          description: newsItem.summary || '',
+          category: '',
+          url: newsItem.url,
+          summary: newsItem.summary || '',
+          source: newsItem.source || 'Hacker News',
+          by: newsItem.by || '',
+          score: newsItem.score || 0,
+          time: newsItem.time || Math.floor(Date.now() / 1000),
+          thumbnail: ''
+        }
       });
       return res.json({ success: true, bookmarked: true, message: 'Bookmark saved' });
     }
@@ -81,7 +93,23 @@ router.get('/bookmarks', async (req, res) => {
     const bookmarks = await Bookmark.find({ userId: req.user._id, type: 'news' })
       .populate('newsId');
     
-    const news = bookmarks.map(b => b.newsId).filter(n => n !== null);
+    const news = bookmarks.map((b) => {
+      const snapshot = b.metadata || {};
+      const item = b.newsId;
+      return {
+        _id: item?._id || b.newsId,
+        bookmarkId: b._id,
+        type: 'news',
+        title: snapshot.title || item?.title || '',
+        summary: snapshot.summary || item?.summary || '',
+        url: snapshot.url || item?.url || '',
+        source: snapshot.source || item?.source || 'Hacker News',
+        by: snapshot.by || item?.by || '',
+        score: snapshot.score ?? item?.score ?? 0,
+        time: snapshot.time || item?.time || 0,
+        bookmarkedAt: b.bookmarkedAt,
+      };
+    });
     res.json({ success: true, news });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Server error fetching bookmarked news' });

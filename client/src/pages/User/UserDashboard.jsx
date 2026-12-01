@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -12,13 +13,14 @@ import {
   Legend,
   Filler
 } from 'chart.js';
-import { FiZap, FiBookmark, FiAlertOctagon, FiMessageSquare, FiTrendingUp, FiActivity, FiArrowRight, FiShield, FiPlus } from 'react-icons/fi';
+import { FiZap, FiBookmark, FiAlertOctagon, FiMessageSquare, FiTrendingUp, FiActivity, FiArrowRight, FiShield, FiPlus, FiGlobe } from 'react-icons/fi';
 import userService from '../../services/user';
 import newsService from '../../services/news';
 import adminService from '../../services/admin';
 import tipsService from '../../services/tips';
 import chatbotService from '../../services/chatbot';
 import { getArticleImage } from '../../utils/imageExtractor';
+import { getTipImage } from '../../utils/tipImageMapper';
 import Spinner from '../../components/Common/Spinner';
 import { useNotification } from '../../context/NotificationContext';
 import React, { Suspense, lazy } from 'react';
@@ -38,9 +40,25 @@ ChartJS.register(
   Filler
 );
 
+const getFirstName = (value) => {
+  if (!value || typeof value !== 'string') return '';
+  const cleaned = value.trim();
+  if (!cleaned) return '';
+  return cleaned.split(/\s+/)[0];
+};
+
+const getDisplayName = (user) => {
+  if (!user) return '';
+  const name = typeof user.name === 'string' ? getFirstName(user.name) : '';
+  if (name) return name;
+  const username = typeof user.username === 'string' ? user.username.trim() : '';
+  return username || '';
+};
+
 const UserDashboard = () => {
   const navigate = useNavigate();
   const { addNotification } = useNotification();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
   const [threatData, setThreatData] = useState([]);
@@ -103,7 +121,13 @@ const UserDashboard = () => {
       // Load bookmarks (tips + news)
       const [bookTipsRes, bookNewsRes] = await Promise.all([tipsService.getBookmarkedTips(), newsService.getBookmarkedNews()]);
       if (bookTipsRes?.success) setBookmarkedTips(bookTipsRes.tips || []);
-      if (bookNewsRes?.success) setBookmarkedNews(bookNewsRes.news || []);
+      if (bookNewsRes?.success) {
+        setBookmarkedNews(bookNewsRes.news || []);
+        // Prefetch images for bookmarked news
+        if (bookNewsRes.news && bookNewsRes.news.length > 0) {
+          prefetchNewsImages(bookNewsRes.news);
+        }
+      }
 
       // derive a simple security score (example logic: lower alerts -> higher score)
       const alerts = data?.stats?.threatAlerts || 0;
@@ -137,6 +161,25 @@ const UserDashboard = () => {
       ...prev,
       ...Object.fromEntries(entries),
     }));
+  };
+
+  // Helper: Get image for a bookmarked item (tip or news)
+  const getBookmarkImage = (item) => {
+    // If it's a tip, use the category-based image
+    if (item.category) {
+      return getTipImage(item.category);
+    }
+    // If it's a news item, check if we have a cached image
+    if (item.source && newsImages[item._id]) {
+      return newsImages[item._id];
+    }
+    // Fallback to category image or placeholder
+    return getTipImage('default');
+  };
+
+  // Helper: Get display category/source for a bookmarked item
+  const getBookmarkLabel = (item) => {
+    return item.category || item.source || (item.type === 'news' ? 'News' : 'Tip');
   };
 
   const handleSyncNews = async () => {
@@ -223,12 +266,15 @@ const UserDashboard = () => {
     }
   };
 
+  const welcomeName = getDisplayName(user) || getFirstName(stats?.userName);
+  const welcomeHeading = welcomeName ? `Welcome, ${welcomeName}` : 'Welcome';
+
   return (
     <div className="flex flex-col gap-6 font-sans text-left">
       {/* Hero Welcome Section */}
       <div className="glass-panel p-6 rounded-2xl grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-wide">Welcome, {stats?.userName || 'Analyst'}</h1>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-wide">{welcomeHeading}</h1>
           <p className="text-sm text-cyber-muted mt-2">Stay updated with the latest cybersecurity news, tips, and AI-powered guidance.</p>
           <div className="mt-4 flex items-center gap-3">
             <button onClick={() => navigate('/dashboard/chat')} className="px-4 py-2 rounded-md bg-cyber-purple text-white font-semibold">Ask the AI</button>
@@ -364,22 +410,73 @@ const UserDashboard = () => {
               <button onClick={() => navigate('/bookmarks')} className="text-xs text-cyber-blue">View all</button>
             </div>
             <div className="grid grid-cols-1 gap-3">
-              {bookmarkedTips.concat(bookmarkedNews).slice(0,6).map(item => (
-                <div key={item._id} className="flex items-center gap-4 p-3 rounded-md hover:bg-white/3 transition">
-                  <img src={item.image || 'https://images.unsplash.com/photo-1526378722681-1f3b1d3c9d17?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=abcd'} alt={item.title} className="w-14 h-12 rounded-md object-cover flex-shrink-0" />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <div className="text-sm text-white font-medium">{item.title}</div>
-                      <div className="text-[11px] text-cyber-muted">{new Date(item.createdAt || Date.now()).toLocaleDateString()}</div>
-                    </div>
-                    <div className="mt-1 text-[12px] text-cyber-muted">{item.category || (item.type || 'Tip')}</div>
+              {bookmarkedTips.concat(bookmarkedNews).slice(0, 6).map(item => (
+                <div key={item._id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 transition border border-white/5">
+                  {/* Thumbnail Image */}
+                  <div className="w-16 h-12 rounded-lg bg-cyber-bg/40 border border-white/10 flex-shrink-0 overflow-hidden flex items-center justify-center">
+                    {item.type === 'tip' ? (
+                      <img
+                        src={getBookmarkImage(item)}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = getTipImage('default');
+                        }}
+                      />
+                    ) : (
+                      <FiGlobe className="w-6 h-6 text-cyber-blue opacity-60" />
+                    )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => navigate('/bookmarks')} className="text-xs text-cyber-blue">Open</button>
+
+                  {/* Content */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <h4 
+                          className="text-sm font-medium text-white overflow-hidden text-overflow-ellipsis whitespace-nowrap"
+                          style={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                          title={item.title}
+                        >
+                          {item.title}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[11px] text-cyber-muted font-mono uppercase">
+                            {getBookmarkLabel(item)}
+                          </span>
+                          <span className="text-[11px] text-cyber-muted">
+                            •
+                          </span>
+                          <span className="text-[11px] text-cyber-muted">
+                            {item.bookmarkedAt
+                              ? new Date(item.bookmarkedAt).toLocaleDateString('en-US', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: new Date(item.bookmarkedAt).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
+                                })
+                              : new Date().toLocaleDateString('en-US', {
+                                  month: 'short',
+                                  day: 'numeric'
+                                })}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => navigate(`/dashboard/bookmarks?id=${item._id}`)}
+                        className="px-2 py-1 rounded text-xs text-cyber-blue hover:bg-cyber-blue/10 transition-colors flex-shrink-0 whitespace-nowrap"
+                      >
+                        Open
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
-              {(bookmarkedTips.length + bookmarkedNews.length) === 0 && <div className="text-xs text-cyber-muted">No bookmarks yet</div>}
+              {bookmarkedTips.length + bookmarkedNews.length === 0 && (
+                <div className="text-xs text-cyber-muted text-center py-6">No bookmarks yet</div>
+              )}
             </div>
           </div>
         </div>

@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { FiSearch, FiBookmark, FiRefreshCw, FiExternalLink, FiGlobe, FiRadio } from 'react-icons/fi';
+import { FiBookmark, FiRefreshCw, FiExternalLink, FiGlobe, FiRadio } from 'react-icons/fi';
 import newsService from '../../services/news';
 import Spinner from '../../components/Common/Spinner';
 import { useNotification } from '../../context/NotificationContext';
@@ -14,16 +13,13 @@ const News = () => {
   const [news, setNews] = useState([]);
   const [newsImages, setNewsImages] = useState({});
   const [bookmarkedIds, setBookmarkedIds] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-  const location = useLocation();
   const [syncing, setSyncing] = useState(false);
 
-  const fetchNewsData = async (query = '') => {
+  const fetchNewsData = async () => {
     setLoading(true);
     try {
-      const data = await newsService.getNews(query);
+      const data = await newsService.getNews();
       if (data.success) {
         setNews(data.news);
         prefetchNewsImages(data.news);
@@ -57,21 +53,8 @@ const News = () => {
   };
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const query = params.get('search') || '';
-    setSearchQuery(query);
-    fetchNewsData(query);
-  }, [location.search]);
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    const query = searchQuery.trim();
-    if (query) {
-      navigate(`/dashboard/news?search=${encodeURIComponent(query)}`);
-    } else {
-      navigate('/dashboard/news');
-    }
-  };
+    fetchNewsData();
+  }, []);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -79,7 +62,7 @@ const News = () => {
       const res = await newsService.syncNews();
       if (res.success) {
         addNotification('Feeds Synchronized', res.message, 'success');
-        fetchNewsData(searchQuery);
+        fetchNewsData();
       }
     } catch (err) {
       addNotification('Sync Error', err.message || 'Hacker News synchronization failed.', 'danger');
@@ -110,7 +93,7 @@ const News = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-white tracking-wide m-0">Cybersecurity News</h1>
-          <p className="text-sm text-cyber-muted mt-1">Latest Hacker News security advisories with clean story summaries.</p>
+          <p className="text-sm text-cyber-muted mt-1">Latest Hacker News security bulletins with real-time updates.</p>
         </div>
         
         {/* Sync News button */}
@@ -124,34 +107,14 @@ const News = () => {
         </button>
       </div>
 
-      {/* Search form bar */}
-      <form onSubmit={handleSearchSubmit} className="glass-panel border-white/5 p-4 rounded-2xl flex gap-3 shadow-md">
-        <div className="relative flex-1">
-          <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyber-muted w-4.5 h-4.5" />
-          <input
-            type="text"
-            placeholder="Search news by keywords (e.g. ransomware, zero-day, apple, ssh)..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-cyber-bg/50 border border-white/10 text-cyber-text text-xs focus:outline-none focus:border-cyber-purple focus:ring-1 focus:ring-cyber-purple transition-all"
-          />
-        </div>
-        <button
-          type="submit"
-          className="px-6 py-2.5 rounded-xl bg-cyber-purple hover:bg-cyber-purple/80 text-white font-bold text-xs tracking-wider uppercase transition-colors cursor-pointer"
-        >
-          Query
-        </button>
-      </form>
-
       {/* News list display */}
       {loading ? (
         <div className="py-20 flex justify-center"><Spinner size="lg" color="purple" /></div>
       ) : news.length === 0 ? (
         <div className="glass-panel border-white/5 py-16 rounded-2xl text-center shadow-lg">
           <FiRadio className="w-12 h-12 text-cyber-muted mx-auto mb-4 animate-pulse" />
-          <h3 className="text-base font-bold text-white m-0">No active bulletins match query</h3>
-          <p className="text-xs text-cyber-muted mt-1">Try other search keys or hit refresh to update the feed.</p>
+          <h3 className="text-base font-bold text-white m-0">No active bulletins available</h3>
+          <p className="text-xs text-cyber-muted mt-1">Try refreshing to update the feed.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -221,16 +184,6 @@ const News = () => {
                     </div>
                   </div>
                 </div>
-
-                <button
-                  onClick={() => handleToggleBookmark(item._id)}
-                  className={`absolute right-4 top-4 p-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer ${
-                    isBookmarked ? 'text-cyber-blue' : 'text-cyber-muted hover:text-cyber-text'
-                  }`}
-                  title={isBookmarked ? 'Remove Bookmark' : 'Save Bookmark'}
-                >
-                  <FiBookmark className={`w-4.5 h-4.5 ${isBookmarked ? 'fill-cyber-blue' : ''}`} />
-                </button>
               </div>
             );
           })}

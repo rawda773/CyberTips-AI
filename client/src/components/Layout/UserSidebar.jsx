@@ -7,6 +7,7 @@ const UserSidebar = ({ collapsed, setCollapsed }) => {
     { name: 'Dashboard', path: '/dashboard', icon: <FiLayout className="w-5 h-5" /> },
     { name: 'AI Chatbot', path: '/dashboard/chat', icon: <FiMessageSquare className="w-5 h-5" /> },
     { name: 'Cybersecurity Tips', path: '/dashboard/tips', icon: <FiZap className="w-5 h-5" /> },
+    { name: 'News', path: '/dashboard/news', icon: <FiShield className="w-5 h-5" /> },
     { name: 'Bookmarks', path: '/dashboard/bookmarks', icon: <FiBookmark className="w-5 h-5" /> },
     { name: 'Settings', path: '/dashboard/settings', icon: <FiSettings className="w-5 h-5" /> },
   ];

@@ -42,6 +42,16 @@ const tipsService = {
     }
   },
 
+  async seedTips(category = 'Password Security') {
+    try {
+      const response = await api.post('/tips/seed', { category });
+      return response.data;
+    } catch (error) {
+      console.warn('Seed Tips API failed, using fallback.');
+      return { success: false, message: 'Unable to seed tips from server.' };
+    }
+  },
+
   async generateTip(category) {
     try {
       const response = await api.post('/tips/generate', { category });
@@ -50,34 +60,34 @@ const tipsService = {
       console.warn('Generate Tip API failed, using fallback.');
       
       const tipsList = {
-        'Password': [
+        'Password Security': [
           { title: 'Implement Passkeys', description: 'Transition to biometric passkeys which eliminate credentials-based entry entirely and are highly resilient to standard phishing tactics.' },
           { title: 'Rotate API Secrets', description: 'Schedule automated rotations for database and integrations keys. Hardcoding access keys in scripts is a high risk vulnerability.' }
         ],
-        'Phishing': [
+        'Phishing Awareness': [
           { title: 'Vaporize Fake Urgent Support Calls', description: 'Support desks will never contact you directly asking for session cookies or OTP confirmation values. Hang up and call direct internal channels.' },
           { title: 'Audit SPF Records', description: 'Ensure Sender Policy Framework records are set to hard fail (-all) to prevent unauthorized servers from dispatching emails on behalf of your domain.' }
         ],
-        'Privacy': [
-          { title: 'Compartmentalize Browser Profiles', description: 'Keep professional activities, financial accounts, and personal entertainment profiles separated across sandbox containers or distinct browsers.' },
-          { title: 'Sanitize Document EXIF Metadata', description: 'Remove geolocation and camera device tags from photos and PDFs before publishing public attachments online.' }
+        'Social Engineering': [
+          { title: 'Confirm Unusual Requests', description: 'If a request for credentials or privileged access comes through an unexpected channel, verify the user with a known contact method before acting.' },
+          { title: 'Avoid Authority-Based Pressure', description: 'Treat messages that invoke urgency or seniority to bypass process as potential social engineering and verify independently.' }
         ],
-        'Malware': [
+        'Malware Protection': [
           { title: 'Isolate Endpoint Downloads', description: 'Always execute downloaded software inside a sandboxed environment first to check for spyware, adware, or ransomware payloads prior to main execution.' },
           { title: 'Disable Office Macros', description: 'Keep auto-execution of VBA macros disabled by default inside enterprise office document platforms.' }
         ],
         'Safe Browsing': [
           { title: 'Look for HTTPS Certificates', description: 'Ensure sites use secure encryption TLS channels before inputting critical credit card details or credentials. Look for the padlock sign in your browser address bar.' },
-          { title: 'Enable Secure DNS', description: 'Configure browsers to route queries via DNS-over-HTTPS (DoH) utilizing cloudflare or quad9 resolvers to prevent local snooping.' }
+          { title: 'Enable Secure DNS', description: 'Configure browsers to route queries via DNS-over-HTTPS (DoH) utilizing Cloudflare or Quad9 resolvers to prevent local snooping.' }
         ],
-        'Device Security': [
-          { title: 'Patch Hardware Firewalls', description: 'Keep local home routers, access points, and hardware firewalls updated with the latest manufacturer firmware to mitigate edge network compromises.' },
-          { title: 'Encrypt Device Storage', description: 'Ensure BitLocker, FileVault, or mobile-device-level AES hardware-encryption is active to block physical extraction threats if devices are lost.' }
+        'Email Security': [
+          { title: 'Authenticate Email Senders', description: 'Implement SPF, DKIM, and DMARC for your domain so spoofed email is blocked before it reaches users.' },
+          { title: 'Monitor Forwarding Rules', description: 'Review automatic email forwarding rules regularly and disable suspicious or unauthorized forwards to prevent data leakage.' }
         ]
       };
 
-      const selectedCategory = category || 'Password';
-      const possibleTips = tipsList[selectedCategory] || tipsList['Password'];
+      const selectedCategory = category || 'Password Security';
+      const possibleTips = tipsList[selectedCategory] || tipsList['Password Security'];
       const chosen = possibleTips[Math.floor(Math.random() * possibleTips.length)];
 
       const newTip = {
@@ -138,7 +148,13 @@ const tipsService = {
       const bookmarkedIds = JSON.parse(localStorage.getItem('sim_bookmarked_tip_ids') || '[]');
       const localTips = JSON.parse(localStorage.getItem('sim_tips') || '[]');
       
-      const tips = localTips.filter(t => bookmarkedIds.includes(t._id));
+      const tips = localTips
+        .filter(t => bookmarkedIds.includes(t._id))
+        .map(t => ({
+          ...t,
+          type: 'tip',
+          bookmarkedAt: new Date().toISOString()
+        }));
       return { success: true, tips };
     }
   },

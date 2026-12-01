@@ -4,34 +4,50 @@ const formatStructuredAnswer = ({ summary, explanation, recommendedActions, best
   return `## Summary\n${summary}\n\n## Explanation\n${explanation}\n\n## Recommended Actions\n${recommendedActions.map((item, index) => `${index + 1}. ${item}`).join('\n')}\n\n## Best Practices\n${bestPractices.map((item) => `- ${item}`).join('\n')}\n\n## Additional Considerations\n${additionalConsiderations}`;
 };
 
+// Helper: Generate a title from the first user message
+const generateTitleFromMessage = (message) => {
+  // Remove common question words and clean up the message
+  const cleaned = message
+    .replace(/^(how|what|where|when|why|can|should|do|does|is|are|will|would|could|might)\s+/i, '')
+    .replace(/\?$/g, '')
+    .replace(/[^\w\s-]/g, '')
+    .trim();
+
+  // Take first 30-40 characters or until natural word boundary
+  let title = cleaned.substring(0, 40);
+  
+  // Trim to last complete word
+  const lastSpace = title.lastIndexOf(' ');
+  if (lastSpace > 10) {
+    title = title.substring(0, lastSpace);
+  }
+  
+  // Capitalize first letter and each word
+  title = title
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  
+  return title || 'New Chat';
+};
+
 const chatbotService = {
+  // Generate title from first user message - exported for use in components
+  generateTitleFromMessage,
+
   async getChatHistory() {
     try {
       const response = await api.get('/chatbot/history');
       return response.data;
     } catch (error) {
       console.warn('Get Chat History API failed, using fallback.');
-      // Load from localStorage or return default
+      // Load from localStorage only - no default chats
       const savedChats = localStorage.getItem('sim_chats');
       if (savedChats) {
         return { success: true, chats: JSON.parse(savedChats) };
       }
-      const defaultChats = [
-        {
-          _id: 'chat_default_1',
-          chatTitle: 'Intrusion Detection Analysis',
-          lastUpdated: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30m ago
-          messageCount: 4
-        },
-        {
-          _id: 'chat_default_2',
-          chatTitle: 'Firewall Policy Recommendations',
-          lastUpdated: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(), // 3h ago
-          messageCount: 2
-        }
-      ];
-      localStorage.setItem('sim_chats', JSON.stringify(defaultChats));
-      return { success: true, chats: defaultChats };
+      // Return empty array if no saved chats - let UI create a new session
+      return { success: true, chats: [] };
     }
   },
 
@@ -47,73 +63,16 @@ const chatbotService = {
         return { success: true, messages: JSON.parse(savedMessages) };
       }
       
-      // Default thread messages
-      let defaultMessages = [];
-      if (chatId === 'chat_default_1') {
-        defaultMessages = [
-          {
-            _id: 'm1',
-            role: 'user',
-            content: 'How should I analyze a sudden spike in port scanning traffic?',
-            timestamp: new Date(Date.now() - 1000 * 60 * 32).toISOString()
-          },
-          {
-            _id: 'm2',
-            role: 'assistant',
-            content: 'To analyze a sudden spike in port scanning traffic, follow these steps:\n\n1. **Identify the Sources**: Review your firewall logs or SIEM alerts to isolate the source IP addresses generating the scans.\n2. **Determine Scan Type**: Is it a horizontal scan (scanning one port across many IPs) or vertical scan (scanning many ports on a single host)?\n3. **Assess Target Exposure**: Verify if scanned ports are open to the internet and what services are listening.\n4. **Mitigate and Block**: Implement temporary firewall block rules for the scanning IPs and rate-limit edge ports.',
-            timestamp: new Date(Date.now() - 1000 * 60 * 31).toISOString(),
-            modelUsed: 'openai/gpt-oss-120b:free'
-          },
-          {
-            _id: 'm3',
-            role: 'user',
-            content: 'Is there a threat intelligence tool you recommend checking the IPs against?',
-            timestamp: new Date(Date.now() - 1000 * 60 * 30).toISOString()
-          },
-          {
-            _id: 'm4',
-            role: 'assistant',
-            content: 'Yes! For investigating malicious IP addresses, I highly recommend checking these threat intelligence feeds:\n\n*   **VirusTotal**: Provides cumulative analysis from multiple security scanners.\n*   **AbuseIPDB**: Excellent database for tracking reports of spamming, port scans, and DDoS activities.\n*   **Shodan**: Useful to see what services and vulnerabilities are publicly known for that host.\n*   **AlienVault OTX**: Open Threat Exchange provides community pulses on indicators of compromise.',
-            timestamp: new Date(Date.now() - 1000 * 60 * 29).toISOString(),
-            modelUsed: 'openai/gpt-oss-120b:free'
-          }
-        ];
-      } else if (chatId === 'chat_default_2') {
-        defaultMessages = [
-          {
-            _id: 'm5',
-            role: 'user',
-            content: 'What are the best practices for setting up external DMZ firewalls?',
-            timestamp: new Date(Date.now() - 1000 * 60 * 60 * 3.1).toISOString()
-          },
-          {
-            _id: 'm6',
-            role: 'assistant',
-            content: 'When configuring an external DMZ (Demilitarized Zone) firewall, adhere to the **Principle of Least Privilege**:\n\n1.  **Block by Default**: Close all incoming and outgoing ports. Explicitly permit only required ports (e.g., HTTP/HTTPS on 80/443 for web hosts).\n2.  **Segregate DMZ and Internal Net**: Do NOT allow the DMZ to initiate connections into your internal LAN. Internal LAN hosts should initiate connections into the DMZ instead.\n3.  **Strict Logs**: Stream all firewall audit logs to a remote, read-only SIEM server.\n4.  **Use Multi-Homed Firewalls**: Deploy a dual-firewall architecture if possible (External firewall -> DMZ -> Internal firewall).',
-            timestamp: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
-            modelUsed: 'openai/gpt-oss-120b:free'
-          }
-        ];
-      } else {
-        defaultMessages = [
-          {
-            _id: 'm_welcome',
-            role: 'assistant',
-            content: 'Hello! I am CyberTips AI, your virtual security assistant. Ask me anything about network security, firewalls, threat monitoring, or best operating practices.',
-            timestamp: new Date().toISOString(),
-            modelUsed: 'Local Fallback'
-          }
-        ];
-      }
-      
-      localStorage.setItem(messagesKey, JSON.stringify(defaultMessages));
-      return { success: true, messages: defaultMessages };
+      // Return empty array for new chats - let component create welcome message
+      return { success: true, messages: [] };
     }
   },
 
   async sendMessage(chatId, message, chatTitle) {
     try {
-      const response = await api.post('/chatbot/message', { chatId, message, chatTitle });
+      // Auto-generate title from first message if using default "New Chat"
+      const finalTitle = chatTitle === 'New Chat' ? generateTitleFromMessage(message) : chatTitle;
+      const response = await api.post('/chatbot/message', { chatId, message, chatTitle: finalTitle });
       return response.data;
     } catch (error) {
       console.warn('Send Message API failed, simulating response locally.');
@@ -156,6 +115,9 @@ const chatbotService = {
       messages.push(assistantMsg);
       localStorage.setItem(messagesKey, JSON.stringify(messages));
       
+      // Auto-generate title from first message if using default "New Chat"
+      const finalTitle = chatTitle === 'New Chat' ? generateTitleFromMessage(message) : chatTitle;
+      
       // Update Chat Thread list
       const savedChats = localStorage.getItem('sim_chats');
       let chats = savedChats ? JSON.parse(savedChats) : [];
@@ -163,12 +125,15 @@ const chatbotService = {
       if (threadIdx >= 0) {
         chats[threadIdx].lastUpdated = new Date().toISOString();
         chats[threadIdx].messageCount = messages.length;
+        chats[threadIdx].chatTitle = finalTitle;
+        chats[threadIdx].lastMessage = assistantMsg.content;
       } else {
         chats.unshift({
           _id: chatId,
-          chatTitle: chatTitle || (message.length > 25 ? message.substring(0, 25) + '...' : message),
+          chatTitle: finalTitle,
           lastUpdated: new Date().toISOString(),
-          messageCount: messages.length
+          messageCount: messages.length,
+          lastMessage: assistantMsg.content
         });
       }
       localStorage.setItem('sim_chats', JSON.stringify(chats));
@@ -178,6 +143,22 @@ const chatbotService = {
         userMessage: userMsg,
         assistantMessage: assistantMsg
       };
+    }
+  },
+
+  async renameChat(chatId, newTitle) {
+    try {
+      const response = await api.post(`/chatbot/history/${chatId}/rename`, { chatTitle: newTitle });
+      return response.data;
+    } catch (error) {
+      console.warn(`Rename Chat API for ${chatId} failed, using local simulation.`);
+      const savedChats = localStorage.getItem('sim_chats');
+      if (savedChats) {
+        let chats = JSON.parse(savedChats);
+        chats = chats.map((chat) => (chat._id === chatId ? { ...chat, chatTitle: newTitle } : chat));
+        localStorage.setItem('sim_chats', JSON.stringify(chats));
+      }
+      return { success: true, message: 'Chat title updated locally.' };
     }
   },
 

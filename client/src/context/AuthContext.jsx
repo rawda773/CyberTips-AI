@@ -75,6 +75,29 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const adminLogin = async (email, password) => {
+    setLoading(true);
+    try {
+      const data = await authService.adminLogin(email, password);
+      if (data.success) {
+        // Store temp token for OTP verification
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('tempEmail', data.email);
+        localStorage.setItem('is2faRequired', 'true');
+        setToken(data.token);
+        setTempEmail(data.email);
+        setIs2faRequired(true);
+        return { success: true, message: data.message };
+      }
+      return { success: false, message: data.message || 'Login failed' };
+    } catch (error) {
+      console.error('[CLIENT DEBUG] admin login error', error.response?.data || error.message || error);
+      return { success: false, message: error.response?.data?.message || error.message || 'An error occurred during admin login' };
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const register = async (name, email, password) => {
     setLoading(true);
     try {
@@ -173,6 +196,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: !!user && !!token && !is2faRequired,
         loading,
         login,
+        adminLogin,
         register,
         verifyOtp,
         resendOtp,

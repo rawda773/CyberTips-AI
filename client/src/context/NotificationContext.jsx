@@ -7,18 +7,18 @@ const NotificationContext = createContext(null);
 export const NotificationProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
 
+  const removeNotification = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
   const addNotification = useCallback((title, message, type = 'info') => {
     const id = 'toast_' + Math.random().toString(36).substr(2, 9);
     setToasts((prev) => [...prev, { id, title, message, type }]);
-    
-    // Auto remove after 5 seconds
-    setTimeout(() => {
-      removeNotification(id);
-    }, 5000);
-  }, []);
 
-  const removeNotification = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    // Auto remove after 5 seconds using the local remove implementation
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 5000);
   }, []);
 
   return (

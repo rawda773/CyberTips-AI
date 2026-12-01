@@ -1,10 +1,13 @@
 const express = require('express');
 const User = require('../models/User');
+const AISettings = require('../models/AISettings');
 const Message = require('../models/Message');
 const SecurityLog = require('../models/SecurityLog');
 const Report = require('../models/Report');
 const AnalyticsRecord = require('../models/AnalyticsRecord');
 const Notification = require('../models/Notification');
+const Inquiry = require('../models/Inquiry');
+const { getAIResponse } = require('../config/openrouter');
 const { protect, verify2FA } = require('../middleware/auth');
 const { adminOnly } = require('../middleware/admin');
 const { adminSearchLimiter } = require('../middleware/rateLimit');
@@ -30,6 +33,35 @@ const buildSettingsSearchResults = (queryRegex) => {
 
   return settingsOptions.filter((item) => queryRegex.test(item.label) || queryRegex.test(item.description));
 };
+
+const getSafeAISettings = async () => {
+  const settings = await AISettings.findOne().select('+apiKey').lean();
+  if (!settings) {
+    return {
+      model: process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free',
+      temperature: process.env.OPENROUTER_TEMPERATURE || 0.2,
+      maxTokens: process.env.OPENROUTER_MAX_TOKENS || 256,
+      timeout: process.env.OPENROUTER_TIMEOUT_MS || 15000,
+      systemInstruction: 'You are CyberTips AI, a highly advanced virtual cybersecurity expert and operations assistant. Provide comprehensive, accurate, and actionable recommendations on security issues, password policies, encryption, malware prevention, and corporate security guidelines. Format your output nicely using markdown.',
+      rateLimitPerMinute: 30,
+      enabled: true,
+      apiKeyConfigured: Boolean(process.env.OPENROUTER_API_KEY)
+    };
+  }
+
+  return {
+    model: settings.model,
+    temperature: settings.temperature,
+    maxTokens: settings.maxTokens,
+    timeout: settings.timeout,
+    systemInstruction: settings.systemInstruction,
+    rateLimitPerMinute: settings.rateLimitPerMinute,
+    enabled: settings.enabled,
+    apiKeyConfigured: Boolean(settings.apiKey)
+  };
+};
+
+const maskApiKey = (key) => (key ? 'configured' : '');
 
 const buildDashboardSearchResults = async (queryRegex) => {
   const totalUsers = await User.countDocuments();
@@ -142,6 +174,102 @@ router.get('/users', async (req, res) => {
     res.json({ success: true, users });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Server error fetching user list' });
+  }
+});
+
+// @route   GET /api/admin/ai-settings
+// @desc    Get current AI settings for OpenRouter integration
+router.get('/ai-settings', async (req, res) => {
+  try {
+    const settings = await getSafeAISettings();
+    return res.json({ success: true, settings });
+  } catch (error) {
+    console.error('Fetch AI settings error:', error);
+    return res.status(500).json({ success: false, message: 'Unable to retrieve AI settings.' });
+  }
+});
+
+// @route   POST /api/admin/ai-settings
+// @desc    Update AI settings
+router.post('/ai-settings', async (req, res) => {
+  try {
+    const {
+      model,
+      apiKey,
+      temperature,
+      maxTokens,
+      timeout,
+      systemInstruction,
+      rateLimitPerMinute,
+      enabled
+    } = req.body;
+
+    let settings = await AISettings.findOne().select('+apiKey');
+    if (!settings) {
+      settings = new AISettings();
+    }
+
+    if (apiKey && apiKey !== 'configured') {
+      settings.apiKey = apiKey;
+    }
+    if (typeof model === 'string') {
+      settings.model = model;
+    }
+    if (!Number.isNaN(Number(temperature))) {
+      settings.temperature = Number(temperature);
+    }
+    if (!Number.isNaN(Number(maxTokens))) {
+      settings.maxTokens = Number(maxTokens);
+    }
+    if (!Number.isNaN(Number(timeout))) {
+      settings.timeout = Number(timeout);
+    }
+    if (typeof systemInstruction === 'string') {
+      settings.systemInstruction = systemInstruction;
+    }
+    if (!Number.isNaN(Number(rateLimitPerMinute))) {
+      settings.rateLimitPerMinute = Number(rateLimitPerMinute);
+    }
+    if (typeof enabled === 'boolean') {
+      settings.enabled = enabled;
+    }
+    settings.lastUpdatedBy = req.user._id;
+
+    await settings.save();
+
+    return res.json({ success: true, message: 'AI settings updated successfully.' });
+  } catch (error) {
+    console.error('Save AI settings error:', error);
+    return res.status(500).json({ success: false, message: 'Unable to save AI settings.' });
+  }
+});
+
+// @route   POST /api/admin/ai-settings/test
+// @desc    Test the OpenRouter connection and validate API settings
+router.post('/ai-settings/test', async (req, res) => {
+  try {
+    const settings = await AISettings.findOne().select('+apiKey');
+    const testSettings = {
+      apiKey: settings?.apiKey || process.env.OPENROUTER_API_KEY,
+      model: settings?.model || process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free',
+      temperature: Number(settings?.temperature) || parseFloat(process.env.OPENROUTER_TEMPERATURE) || 0.2,
+      maxTokens: Number(settings?.maxTokens) || parseInt(process.env.OPENROUTER_MAX_TOKENS, 10) || 256,
+      timeout: Number(settings?.timeout) || parseInt(process.env.OPENROUTER_TIMEOUT_MS, 10) || 15000
+    };
+
+    if (!testSettings.apiKey) {
+      return res.status(400).json({ success: false, message: 'OpenRouter API key is not configured.' });
+    }
+
+    const result = await getAIResponse([
+      { role: 'system', content: 'You are a connectivity test assistant.' },
+      { role: 'user', content: 'Respond with the word OK and the current date in plain text.' }
+    ], testSettings);
+
+    return res.json({ success: true, message: 'OpenRouter connection validated successfully.', result });
+  } catch (error) {
+    console.error('Test AI settings error:', error);
+    return res.status(500).json({ success: false, message: error.message || 'Failed to validate OpenRouter connection.' });
   }
 });
 
@@ -527,10 +655,10 @@ router.get('/security', async (req, res) => {
 
     // Query active alerts
     const alerts = await SecurityLog.find({
-      eventType: { $in: ['login_failed', 'otp_failed', 'user_suspended'] }
+      eventType: { $in: ['login_failed', 'otp_failed', 'user_suspended', 'suspicious_scan', 'security_notice'] }
     })
       .sort({ timestamp: -1 })
-      .limit(10);
+      .limit(20);
 
     res.json({
       success: true,
@@ -547,6 +675,108 @@ router.get('/security', async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Server error fetching security data' });
+  }
+});
+
+// @route   POST /api/admin/security/alerts
+// @desc    Create a new security alert broadcast
+router.post('/security/alerts', async (req, res) => {
+  const { eventType, details, target, alertSeverity } = req.body;
+  if (!eventType || !details) {
+    return res.status(400).json({ success: false, message: 'Event type and details are required.' });
+  }
+
+  try {
+    const normalizedTarget = String(target || '').trim();
+    const isEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedTarget);
+    const isIp = /^(25[0-5]|2[0-4]\d|[01]?\d\d?)(\.(25[0-5]|2[0-4]\d|[01]?\d\d?)){3}$/.test(normalizedTarget);
+
+    const payload = {
+      eventType: eventType.trim(),
+      details: details.trim(),
+      status: 'failed',
+      alertStatus: 'active',
+      alertSeverity: alertSeverity || 'Warning',
+      userId: req.user._id,
+      userAgent: req.headers['user-agent'],
+      ipAddress: isIp ? normalizedTarget : req.ip,
+      email: isEmail ? normalizedTarget.toLowerCase() : ''
+    };
+
+    const alert = await SecurityLog.create(payload);
+    res.status(201).json({ success: true, alert });
+  } catch (error) {
+    console.error('Admin create security alert error:', error);
+    res.status(500).json({ success: false, message: 'Server error creating security alert' });
+  }
+});
+
+// @route   PUT /api/admin/security/alerts/:id
+// @desc    Update an existing security alert
+router.put('/security/alerts/:id', async (req, res) => {
+  const { eventType, details, target, alertStatus, alertSeverity } = req.body;
+
+  try {
+    const alert = await SecurityLog.findById(req.params.id);
+    if (!alert) {
+      return res.status(404).json({ success: false, message: 'Alert not found' });
+    }
+
+    if (eventType) {
+      alert.eventType = eventType.trim();
+    }
+    if (details) {
+      alert.details = details.trim();
+    }
+    if (alertSeverity) {
+      alert.alertSeverity = alertSeverity;
+    }
+    if (alertStatus) {
+      alert.alertStatus = alertStatus;
+      alert.status = alertStatus === 'resolved' ? 'success' : 'failed';
+    }
+    if (target) {
+      const normalizedTarget = String(target).trim();
+      const isEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedTarget);
+      const isIp = /^(25[0-5]|2[0-4]\d|[01]?\d\d?)(\.(25[0-5]|2[0-4]\d|[01]?\d\d?)){3}$/.test(normalizedTarget);
+      alert.email = isEmail ? normalizedTarget.toLowerCase() : '';
+      alert.ipAddress = isIp ? normalizedTarget : alert.ipAddress;
+    }
+
+    await alert.save();
+    res.json({ success: true, alert });
+  } catch (error) {
+    console.error('Admin update security alert error:', error);
+    res.status(500).json({ success: false, message: 'Server error updating security alert' });
+  }
+});
+
+// @route   DELETE /api/admin/security/alerts/:id
+// @desc    Delete a security alert broadcast
+router.delete('/security/alerts/:id', async (req, res) => {
+  try {
+    const alert = await SecurityLog.findById(req.params.id);
+    if (!alert) {
+      return res.status(404).json({ success: false, message: 'Alert not found' });
+    }
+
+    await alert.deleteOne();
+    res.json({ success: true, message: 'Security alert deleted successfully' });
+  } catch (error) {
+    console.error('Admin delete security alert error:', error);
+    res.status(500).json({ success: false, message: 'Server error deleting security alert' });
+  }
+});
+
+// @route   GET /api/admin/contacts
+// @desc    Fetch landing page inquiries for admin review
+router.get('/contacts', async (req, res) => {
+  try {
+    const inquiries = await Inquiry.find().sort({ createdAt: -1 }).limit(50).lean();
+    res.json({ success: true, inquiries });
+  } catch (error) {
+    console.error('Admin fetch contacts error:', error);
+    res.status(500).json({ success: false, message: 'Server error fetching contact inquiries' });
   }
 });
 

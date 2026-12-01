@@ -32,6 +32,16 @@ const SecurityLogSchema = new mongoose.Schema({
     enum: ['success', 'failed'],
     default: 'success',
   },
+  alertStatus: {
+    type: String,
+    enum: ['active', 'resolved'],
+    default: 'active'
+  },
+  alertSeverity: {
+    type: String,
+    enum: ['Critical', 'Warning', 'Info'],
+    default: 'Warning'
+  },
   timestamp: {
     type: Date,
     default: Date.now,

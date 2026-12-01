@@ -1,6 +1,13 @@
 const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 const TipSchema = new mongoose.Schema({
+  uuid: {
+    type: String,
+    default: () => randomUUID(),
+    unique: true,
+    immutable: true,
+  },
   title: {
     type: String,
     required: [true, 'Please provide a title'],
@@ -12,8 +19,28 @@ const TipSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: ['Password', 'Phishing', 'Privacy', 'Malware', 'Safe Browsing', 'Device Security'],
+    enum: [
+      'Password Security',
+      'Phishing Awareness',
+      'Social Engineering',
+      'Malware Protection',
+      'Safe Browsing',
+      'Mobile Security',
+      'Data Privacy',
+      'Network Security',
+      'Cloud Security',
+      'Incident Response',
+      'Password',
+      'Phishing',
+      'Privacy',
+      'Malware',
+      'Device Security'
+    ],
     required: [true, 'Please provide a category'],
+  },
+  generatedAt: {
+    type: Date,
+    default: Date.now,
   },
   isSystem: {
     type: Boolean,

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { FiSliders, FiShield, FiCpu, FiCheck, FiUser, FiLock } from 'react-icons/fi';
+import { FiSliders, FiShield, FiCpu, FiUser } from 'react-icons/fi';
 import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import userService from '../../services/user';
+import adminService from '../../services/admin';
 
 const AdminSettings = () => {
   const { addNotification } = useNotification();
@@ -36,6 +37,8 @@ const AdminSettings = () => {
     setEmail(user?.email || '');
     setAvatarPreview(user?.avatar || '');
   }, [user]);
+
+  
 
   const handleAvatarFileChange = (e) => {
     const file = e.target.files[0];
@@ -105,10 +108,86 @@ const AdminSettings = () => {
     defaultModel: 'openai/gpt-oss-120b:free',
     temperature: '0.2',
     systemInstruction: 'You are CyberTips AI, a highly advanced virtual cybersecurity expert and operations assistant. Provide comprehensive, accurate, and actionable recommendations on security issues, password policies, encryption, malware prevention, and corporate security guidelines. Format your output nicely using markdown.',
-    tokenLimit: '1000'
+    maxTokens: '256',
+    timeout: '15000',
+    rateLimitPerMinute: '30',
+    enabled: true,
+    apiKey: ''
   });
+  const [apiKeyConfigured, setApiKeyConfigured] = useState(false);
+  const [aiLoading, setAiLoading] = useState(true);
+  const [aiSaving, setAiSaving] = useState(false);
+  const [testingConnection, setTestingConnection] = useState(false);
 
-  const handleSave = (section) => {
+  useEffect(() => {
+    let mounted = true;
+    const loadAISettings = async () => {
+      setAiLoading(true);
+      try {
+        const res = await adminService.getAISettings();
+        if (mounted && res.success && res.settings) {
+          setAi((prev) => ({
+            ...prev,
+            defaultModel: res.settings.model || prev.defaultModel,
+            temperature: String(res.settings.temperature ?? prev.temperature),
+            systemInstruction: res.settings.systemInstruction || prev.systemInstruction,
+            maxTokens: String(res.settings.maxTokens ?? prev.maxTokens),
+            timeout: String(res.settings.timeout ?? prev.timeout),
+            rateLimitPerMinute: String(res.settings.rateLimitPerMinute ?? prev.rateLimitPerMinute),
+            enabled: typeof res.settings.enabled === 'boolean' ? res.settings.enabled : prev.enabled,
+            apiKey: ''
+          }));
+          setApiKeyConfigured(Boolean(res.settings.apiKeyConfigured));
+        }
+      } catch (err) {
+        addNotification('AI Settings Load Failed', err.message || 'Unable to load AI settings.', 'warning');
+      } finally {
+        if (mounted) {
+          setAiLoading(false);
+        }
+      }
+    };
+
+    loadAISettings();
+    return () => { mounted = false; };
+  }, []);
+
+  const handleSave = async (section) => {
+    if (section === 'ai') {
+      setAiSaving(true);
+      try {
+        const payload = {
+          model: ai.defaultModel,
+          temperature: ai.temperature,
+          systemInstruction: ai.systemInstruction,
+          maxTokens: ai.maxTokens,
+          timeout: ai.timeout,
+          rateLimitPerMinute: ai.rateLimitPerMinute,
+          enabled: ai.enabled
+        };
+
+        if (ai.apiKey.trim()) {
+          payload.apiKey = ai.apiKey.trim();
+        }
+
+        const res = await adminService.updateAISettings(payload);
+        if (res.success) {
+          addNotification('AI Settings Updated', res.message || 'OpenRouter configuration has been saved.', 'success');
+          if (payload.apiKey) {
+            setApiKeyConfigured(true);
+            setAi({ ...ai, apiKey: '' });
+          }
+        } else {
+          addNotification('Save Failed', res.message || 'Unable to save AI settings.', 'danger');
+        }
+      } catch (err) {
+        addNotification('Save Failed', err.response?.data?.message || err.message || 'Unable to save AI settings.', 'danger');
+      } finally {
+        setAiSaving(false);
+      }
+      return;
+    }
+
     addNotification('Configuration Saved', `${section.toUpperCase()} parameters committed to environment config successfully.`, 'success');
   };
 
@@ -174,18 +253,6 @@ const AdminSettings = () => {
         >
           <FiUser className="w-4 h-4" />
           <span>Profile Management</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('security')}
-          className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-            activeTab === 'security'
-              ? 'bg-cyber-purple/10 text-cyber-purple border border-cyber-purple/20'
-              : 'text-cyber-muted hover:text-cyber-text hover:bg-white/5 border border-transparent'
-          }`}
-        >
-          <FiShield className="w-4 h-4" />
-          <span>Security Bounds</span>
         </button>
 
         <button
@@ -387,32 +454,93 @@ const AdminSettings = () => {
           <div className="flex flex-col gap-5 max-w-xl text-xs font-sans">
             <div>
               <h3 className="text-base font-bold text-white m-0">AI Settings</h3>
-              <p className="text-cyber-muted mt-1">Configure models models, temperature settings, and instructions templates.</p>
+              <p className="text-cyber-muted mt-1">Configure model provider, OpenRouter credentials, and tip generation behavior.</p>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-cyber-muted font-semibold uppercase tracking-wider">Default Model Provider</label>
-              <select
-                value={ai.defaultModel}
-                onChange={(e) => setAi({ ...ai, defaultModel: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple"
-              >
-                <option value="openai/gpt-oss-120b:free">OpenRouter openai/gpt-oss-120b:free</option>
-                <option value="Llama-3-8b">Llama-3-8b (Open Source local)</option>
-                <option value="Claude-3-Sonnet">Claude-3.5-Sonnet (Advanced audits)</option>
-              </select>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-cyber-muted font-semibold uppercase tracking-wider">Default Model Provider</label>
+                <select
+                  value={ai.defaultModel}
+                  onChange={(e) => setAi({ ...ai, defaultModel: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple"
+                >
+                  <option value="openai/gpt-oss-120b:free">OpenRouter openai/gpt-oss-120b:free</option>
+                  <option value="openai/gpt-4.1-mini:latest">OpenRouter openai/gpt-4.1-mini:latest</option>
+                  <option value="Llama-3-8b">Llama-3-8b (Open Source)</option>
+                  <option value="Claude-3.5-Sonnet">Claude-3.5-Sonnet</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-cyber-muted font-semibold uppercase tracking-wider">API Key Status</label>
+                <input
+                  type="text"
+                  value={ai.apiKey}
+                  onChange={(e) => setAi({ ...ai, apiKey: e.target.value })}
+                  placeholder={apiKeyConfigured ? 'Configured securely. Enter a new key to replace.' : 'Enter OpenRouter API key'}
+                  className="w-full px-4 py-2.5 rounded-xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple font-mono"
+                />
+              </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-cyber-muted font-semibold uppercase tracking-wider">Model Temperature ({ai.temperature})</label>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-cyber-muted font-semibold uppercase tracking-wider">Temperature ({ai.temperature})</label>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.1"
+                  value={ai.temperature}
+                  onChange={(e) => setAi({ ...ai, temperature: e.target.value })}
+                  className="w-full h-1.5 rounded bg-cyber-bg accent-cyber-purple appearance-none cursor-pointer"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-cyber-muted font-semibold uppercase tracking-wider">Max Tokens</label>
+                <input
+                  type="number"
+                  min="128"
+                  max="2048"
+                  value={ai.maxTokens}
+                  onChange={(e) => setAi({ ...ai, maxTokens: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-cyber-muted font-semibold uppercase tracking-wider">Request Timeout (ms)</label>
+                <input
+                  type="number"
+                  min="5000"
+                  value={ai.timeout}
+                  onChange={(e) => setAi({ ...ai, timeout: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple font-mono"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-cyber-muted font-semibold uppercase tracking-wider">Rate Limit (per min)</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={ai.rateLimitPerMinute}
+                  onChange={(e) => setAi({ ...ai, rateLimitPerMinute: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-cyber-bg border border-white/10 text-cyber-text focus:outline-none focus:border-cyber-purple font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-2 px-4 rounded-3xl border border-white/10 bg-white/5">
+              <span className="text-xs uppercase tracking-wide text-cyber-muted">AI generation enabled</span>
               <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.1"
-                value={ai.temperature}
-                onChange={(e) => setAi({ ...ai, temperature: e.target.value })}
-                className="w-full h-1.5 rounded bg-cyber-bg accent-cyber-purple appearance-none cursor-pointer"
+                type="checkbox"
+                checked={ai.enabled}
+                onChange={(e) => setAi({ ...ai, enabled: e.target.checked })}
+                className="w-9 h-5 rounded-full bg-cyber-bg border border-white/10 checked:bg-cyber-purple transition-all cursor-pointer"
               />
             </div>
 
@@ -426,12 +554,41 @@ const AdminSettings = () => {
               />
             </div>
 
-            <button
-              onClick={() => handleSave('ai')}
-              className="self-start px-6 py-3 rounded-xl bg-cyber-purple hover:bg-cyber-purple/80 text-white font-bold tracking-wider uppercase transition-colors cursor-pointer"
-            >
-              Deploy model rules
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => handleSave('ai')}
+                disabled={aiSaving || aiLoading}
+                className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-cyber-purple hover:bg-cyber-purple/80 text-white font-bold tracking-wider uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {aiSaving ? 'Saving AI settings...' : 'Deploy model rules'}
+              </button>
+
+              <button
+                onClick={async () => {
+                  setTestingConnection(true);
+                  try {
+                    const res = await adminService.testAIConnection();
+                    if (res.success) {
+                      addNotification('AI Connection Verified', res.message || 'OpenRouter connection verified.', 'success');
+                    } else {
+                      addNotification('Connection Test Failed', res.message || 'OpenRouter test failed.', 'danger');
+                    }
+                  } catch (error) {
+                    addNotification('Connection Test Failed', error.message || 'Unable to validate OpenRouter connection.', 'danger');
+                  } finally {
+                    setTestingConnection(false);
+                  }
+                }}
+                disabled={aiSaving || aiLoading || testingConnection}
+                className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-cyber-bg border border-white/10 text-white font-bold tracking-wider uppercase transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {testingConnection ? 'Testing connection...' : 'Test OpenRouter Connection'}
+              </button>
+            </div>
+
+            {aiLoading && (
+              <p className="text-sm text-cyber-muted">Loading AI configuration…</p>
+            )}
           </div>
         )}
 
