@@ -1,2 +1,26 @@
 node_modules
-node_modules
+node_modules 
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build files
+dist/
+dist-ssr/
+build/
+
+# Logs
+*.log
+
+# Secrets
+secrets/
+*.pem
+*.key
+*.p12

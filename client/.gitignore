@@ -27,3 +27,9 @@ dist-ssr
 !.env.example
 node_modules/
 dist/
+
+# Sensitive files
+secrets/
+*.pem
+*.key
+*.p12
